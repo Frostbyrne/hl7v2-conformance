@@ -11,3 +11,4 @@ fasthl7-main (raw/fasthl7-main.jsonl, raw/versions-fasthl7-main.txt) was added l
   fasthl7 runner code built against FastHL7 from source at wokket/FastHL7 1e0ffd75306581621054e05be72c5e0321c3bd9a
   (unreleased fix for FastHL7#57); same corpus. Its nhapi and fasthl7 outputs in that run matched raw/nhapi.jsonl and
   raw/fasthl7.jsonl value for value; the other runners' scores are unchanged.
+rust-hl7 lane re-run at 0.6.0: Actions run 48676028725 (rust toolchain only); results/2026-12-10/raw/rust-hl7.jsonl and versions-rust.txt replaced; hl7-parser output from that run not copied (same pinned version). Re-scored with score.py.

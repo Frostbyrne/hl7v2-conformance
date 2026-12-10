@@ -17,7 +17,7 @@
 | `node-hl7-client` | node-hl7-client | 4.2.0 | 199/222 | 23 | 0 | 0 | 9/10 | 31 / 0 of 32 | 23 | 0 | 0 |
 | `python-hl7` | python-hl7 (hl7) | 0.6.0 | 197/222 | 25 | 0 | 0 | 7/10 | 4 / 0 of 32 | 2 | 0 | 0 |
 | `redox-hl7-v2` | @redox-opensource/redox-hl7-v2 | 2.0.0 | 157/222 | 50 | 65 | 0 | 8/10 | 27 / 0 of 32 | 42 | 57 | 0 |
-| `rust-hl7` | rust-hl7 (rusthl7 crate) | 0.5.0 | 183/222 | 39 | 0 | 0 | 9/10 | 7 / 0 of 32 | 39 | 0 | 0 |
+| `rust-hl7` | rust-hl7 (rusthl7 crate) | 0.6.0 | 208/222 | 14 | 0 | 0 | 9/10 | 12 / 0 of 32 | 14 | 0 | 0 |
 | `simple-hl7` | simple-hl7 | 3.3.0 | 46/222 | 176 | 111 | 0 | 10/10 | 8 / 0 of 32 | 112 | 111 | 0 |
 
 ## Valid cases passed, by delimiter set
@@ -39,7 +39,7 @@
 | `node-hl7-client` | 59/62 | 47/53 | 47/58 | 45/46 | 1/2 | 0/1 |
 | `python-hl7` | 57/62 | 47/53 | 46/58 | 46/46 | 0/2 | 1/1 |
 | `redox-hl7-v2` | 50/62 | 39/53 | 27/58 | 38/46 | 2/2 | 1/1 |
-| `rust-hl7` | 57/62 | 46/53 | 33/58 | 45/46 | 2/2 | 0/1 |
+| `rust-hl7` | 62/62 | 48/53 | 49/58 | 46/46 | 2/2 | 1/1 |
 | `simple-hl7` | 28/62 | 17/53 | 0/58 | 0/46 | 0/2 | 1/1 |
 
 ## Policy cases: how each library reads them
@@ -61,7 +61,7 @@ pass = read as the oracle's lenient reading; reject = parse error (allowed); P =
 | `node-hl7-client` | 10 / 0 / 0 of 10 | 10 / 0 / 0 of 10 | 3 / 0 / 0 of 3 | 8 / 0 / 1 of 9 |
 | `python-hl7` | 0 / 0 / 10 of 10 | 0 / 0 / 10 of 10 | 3 / 0 / 0 of 3 | 1 / 0 / 8 of 9 |
 | `redox-hl7-v2` | 8 / 0 / 2 of 10 | 8 / 0 / 2 of 10 | 2 / 0 / 1 of 3 | 9 / 0 / 0 of 9 |
-| `rust-hl7` | 0 / 0 / 10 of 10 | 0 / 0 / 10 of 10 | 3 / 0 / 0 of 3 | 4 / 0 / 5 of 9 |
+| `rust-hl7` | 0 / 0 / 10 of 10 | 0 / 0 / 10 of 10 | 3 / 0 / 0 of 3 | 9 / 0 / 0 of 9 |
 | `simple-hl7` | 0 / 0 / 10 of 10 | 0 / 0 / 10 of 10 | 1 / 0 / 2 of 3 | 7 / 0 / 2 of 9 |
 
 ## Valid and policy cases passed, by category
@@ -81,7 +81,7 @@ pass = read as the oracle's lenient reading; reject = parse error (allowed); P =
 | `node-hl7-client` | 52/59 | 1/7 | 45/45 | 15/15 | 17/17 | 16/16 | 7/8 | 0/3 | 3/7 | 2/3 | 11/11 | 14/14 | 16/16 | 21/22 | 10/11 |
 | `python-hl7` | 50/59 | 5/7 | 43/45 | 7/15 | 15/17 | 16/16 | 1/8 | 0/3 | 2/7 | 2/3 | 9/11 | 10/14 | 14/16 | 19/22 | 8/11 |
 | `redox-hl7-v2` | 49/59 | 7/7 | 28/45 | 14/15 | 0/17 | 9/16 | 8/8 | 3/3 | 3/7 | 1/3 | 11/11 | 14/14 | 16/16 | 21/22 | 0/11 |
-| `rust-hl7` | 47/59 | 6/7 | 32/45 | 5/15 | 15/17 | 16/16 | 4/8 | 2/3 | 2/7 | 2/3 | 9/11 | 10/14 | 14/16 | 19/22 | 7/11 |
+| `rust-hl7` | 50/59 | 7/7 | 43/45 | 13/15 | 15/17 | 16/16 | 8/8 | 3/3 | 3/7 | 2/3 | 9/11 | 10/14 | 14/16 | 19/22 | 8/11 |
 | `simple-hl7` | 4/59 | 3/7 | 0/45 | 6/15 | 8/17 | 0/16 | 6/8 | 2/3 | 2/7 | 1/3 | 5/11 | 3/14 | 5/16 | 8/22 | 1/11 |
 
 ## Disagreement clusters
@@ -286,17 +286,11 @@ Grouped by runner, class and reason; the categories and delimiter sets it occurs
 
 | class | reason | cases | categories | delimiter sets | example | expected | got / detail | by design |
 |---|---|---|---|---|---|---|---|---|
-| S1 | raw-escaped | 17 | escape-delimiter 11, delimiter-in-data 3, z-segment 2, escape-formatting 1 | alt 17 | `oru-pipe.alt` OBX(2)-5(1).1.1 | `ratio 3\|4` | `ratio 3$F$4` |  |
-| S1 | raw-escaped:P-escape | 9 | delimiter-in-data 4, escape-truncation 2, z-segment 1, long-field 1 | alt 9 | `oru-caret.alt` OBX(2)-5(1).1.1 | `5^2 cells` | `5$P$2 cells` |  |
-| S1 | wrong | 6 | escape-formatting 6 | std 3, std5 2, star 1 | `oru-fmt-br.std` OBX(2)-5(1).1.1 | `Line one\.br\Line two` | `Line onee\.brLine two` |  |
-| S1 | wrong:P-escape | 5 | delimiter-in-data 3, escape-truncation 2 | std5 5 | `oru-allchars.std5` OBX(2)-5(1).1.1 | `a\|b^c~d\e&f#g` | `a\|b^c~d\e&ff\Pg` |  |
-| S1 | accessor-error | 3 | escape-formatting 1, escape-other 1, delimiters 1 | std 2, min2 1 | `oru-fmt-fig23.std` OBX(2)-5(1).1.1 | `\.in+4\\.ti-4\ 1. Normal.\.br\\.ti-4\ 2. Minimal ground glass.\.in-4\` | `` |  |
+| S1 | raw-escaped:P-escape | 11 | delimiter-in-data 4, escape-truncation 4, z-segment 1, long-field 1 | alt 7, std5 4 | `oru-caret.alt` OBX(2)-5(1).1.1 | `5^2 cells` | `5$P$2 cells` |  |
+| S1 | wrong:P-escape | 3 | delimiter-in-data 3 | alt 2, std5 1 | `oru-allchars.std5` OBX(2)-5(1).1.1 | `a\|b^c~d\e&f#g` | `a\|b^c~d\e&f\P\g` |  |
 | S4 | accepted | 9 | invalid 9 | std 9 | `invalid-msh2-dup`  | `` | `delimiters are not all different` |  |
 | P | missing | 20 | structure 4, delimiter-in-data 2, escape-delimiter 2, escape-hex 2 | std 20 | `oru-amp.std.lf` OBX(2)-5(1).1.1 | `A&B Labs` | `` |  |
-| P | accessor-error | 2 | escape-malformed 2 | std 2 | `oru-hex-lower.std` OBX(2)-5(1).1.1 | `\x41\` | `panic` |  |
-| P | wrong | 2 | escape-malformed 2 | std 2 | `oru-unknown-Q.std` OBX(2)-5(1).1.1 | `a\Q\b` | `` |  |
 | P | null-collapsed | 2 | null 2 | std 2 | `adt-null.std.lf` PID(1)-8(1).1.1 | `""` | `` |  |
-| P | wrong:P-escape | 1 | escape-truncation 1 | std 1 | `oru-esc-P-v25.std` OBX(2)-5(1).1.1 | `abcde\P\` | `` |  |
 
 ### simple-hl7
 

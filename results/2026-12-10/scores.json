@@ -428,32 +428,31 @@
  },
  "rust-hl7": {
   "library": "rust-hl7 (rusthl7 crate)",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "language": "Rust",
   "valid_cases": 222,
-  "valid_pass": 183,
-  "valid_pass_rate": 0.8243,
+  "valid_pass": 208,
+  "valid_pass_rate": 0.9369,
   "policy_cases": 32,
-  "policy_pass": 7,
+  "policy_pass": 12,
   "policy_reject": 0,
   "invalid_cases": 10,
   "invalid_rejected": 1,
   "cases_with": {
-   "S1": 39,
-   "P": 25,
+   "S1": 14,
+   "P": 20,
    "S4": 9
   },
   "cases_with_excluding_by_design": {
-   "S1": 39,
-   "P": 25,
+   "S1": 14,
+   "P": 20,
    "S4": 9
   },
-  "s1_paths": 48,
+  "s1_paths": 14,
   "paths": 1686,
   "cases_only_by_design": 0,
   "cases_with_by_design": 0,
   "accepted_alternatives": {
-   "hex-raw": 4,
    "hex-decoded": 1
   },
   "ran": 264

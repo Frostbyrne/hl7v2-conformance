@@ -10,7 +10,7 @@ Results page: https://frostbyrne.github.io/hl7v2-conformance/ · Scores: [`resul
 ## Upstream fixes
 
 - **FastHL7**: unknown/odd escape sequences fixed in [1e0ffd7](https://github.com/wokket/FastHL7/commit/1e0ffd75306581621054e05be72c5e0321c3bd9a) ([#57](https://github.com/wokket/FastHL7/issues/57)).
-- **rust-hl7**: escape decoding fixed in [5fe8a06](https://github.com/wokket/rust-hl7/commit/5fe8a06d) ([#48](https://github.com/wokket/rust-hl7/issues/48)).
+- **rust-hl7**: escape decoding fixed and **released in 0.6.0** ([5fe8a06](https://github.com/wokket/rust-hl7/commit/5fe8a06d), [#48](https://github.com/wokket/rust-hl7/issues/48)); the matrix now runs 0.6.0 (183 → 208 of 222 valid cases).
 
 ## Verified findings (2026-12-10)
 
@@ -64,7 +64,7 @@ follows from it having no unescape function, is reported as *by design*, separat
 | nHapi | C# | 3.2.4 | 196/222 | 14 (14) | 23 | 3 | 3/10 |
 | HAPI v2 (ca.uhn.hapi) | Java | 2.6.0 | 194/222 | 14 (14) | 25 | 3 | 4/10 |
 | hl7v2 (panates/node-hl7v2) | JavaScript | 2.3.6 | 193/222 | 14 (14) | 29 | 0 | 9/10 |
-| rust-hl7 (rusthl7 crate) | Rust | 0.5.0 | 183/222 | 39 (39) | 0 | 0 | 9/10 |
+| rust-hl7 (rusthl7 crate) | Rust | 0.6.0 | 208/222 | 14 (14) | 0 | 0 | 9/10 |
 | @redox-opensource/redox-hl7-v2 | JavaScript | 2.0.0 | 157/222 | 50 (42) | 65 | 0 | 8/10 |
 | @medplum/core Hl7Message | TypeScript | 5.2.18 | 100/222 | 122 (4) | 0 | 0 | 9/10 |
 | github.com/lenaten/hl7 | Go | v0.0.0-20181009090854-63 | 68/222 | 150 (99) | 0 | 4 | 9/10 |
@@ -79,7 +79,7 @@ leaves out raw escaped values from libraries that have no unescape function, and
 `results/2026-12-10/details.csv`; none reported upstream yet):
 
 * `\P\` (the truncation-character escape, defined from v2.8) is decoded as the letter `P` by HAPI 2.6.0, nHapi 3.2.4
-  hl7v2 2.3.6 and FastHL7 11.0.0, left encoded by node-hl7-client and redox-hl7-v2, and garbled by rust-hl7 (`f\P\g` reads `ff\Pg`), so in a v2.8 message with
+  hl7v2 2.3.6 and FastHL7 11.0.0, left encoded by node-hl7-client and redox-hl7-v2, and garbled by rust-hl7 0.5.0 (`f\P\g` read `ff\Pg`; 0.6.0 keeps it as written), so in a v2.8 message with
   `MSH|^~\&#` the value `abcde\P\` reads `abcdeP` instead of `abcde#`.
 * Re-encoding turns literal text that looks like an escape sequence into a real one: HAPI, nHapi and hl7v2 read
   `\E\X41\E\` correctly as the text `\X41\` but write it back unescaped, so it re-reads as `A`; hl7v2 also writes a
