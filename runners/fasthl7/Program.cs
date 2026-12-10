@@ -35,7 +35,7 @@ while ((line = input.ReadLine()) != null)
 {
     if (string.IsNullOrWhiteSpace(line)) continue;
     var c = JsonNode.Parse(line).AsObject();
-    var rec = new JsonObject { ["id"] = (string)c["id"], ["runner"] = Environment.GetEnvironmentVariable("RUNNER_NAME") ?? "fasthl7", ["roundtrip_unsupported"] = true };
+    var rec = new JsonObject { ["id"] = (string)c["id"], ["runner"] = Environment.GetEnvironmentVariable("FASTHL7_RUNNER_NAME") ?? "fasthl7", ["roundtrip_unsupported"] = true };
     var values = new JsonObject();
     var errs = new JsonObject();
     string text = (string)c["message"];

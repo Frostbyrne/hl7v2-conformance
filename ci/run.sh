@@ -55,7 +55,7 @@ case "$tc" in
     { echo "wokket/FastHL7 built from source at $(git -C ext/FastHL7 rev-parse HEAD) ($(git -C ext/FastHL7 describe --tags 2>/dev/null))";
       (cd runners/fasthl7-main && dotnet list package --include-transitive);
       (cd ext/FastHL7/src/FastHl7 && dotnet list package --include-transitive); } > out/versions-fasthl7-main.txt 2>&1 || true
-    RUNNER_NAME=fasthl7-main run fasthl7-main dotnet runners/fasthl7-main/bin/fasthl7-main-runner.dll
+    FASTHL7_RUNNER_NAME=fasthl7-main run fasthl7-main dotnet runners/fasthl7-main/bin/fasthl7-main-runner.dll
     ;;
   rust)
     (cd runners/rust && cargo build --release --locked) || echo "BUILD FAILED rust"
