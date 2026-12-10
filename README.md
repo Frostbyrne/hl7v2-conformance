@@ -52,6 +52,7 @@ follows from it having no unescape function, is reported as *by design*, separat
 
 | library | lang | version | valid cases passed | S1 cases (excl. by design) | S2 cases | S3 cases | invalid accepted (S4) |
 |---|---|---|---|---|---|---|---|
+| FastHL7 (FastHl7) | C# | 11.0.0 | 204/222 | 18 (18) | n/a (no encoder) | 0 | 9/10 |
 | node-hl7-client | JavaScript | 4.2.0 | 199/222 | 23 (23) | 0 | 0 | 9/10 |
 | python-hl7 (hl7) | Python | 0.6.0 | 197/222 | 25 (2) | 0 | 0 | 7/10 |
 | nHapi | C# | 3.2.4 | 196/222 | 14 (14) | 23 | 3 | 3/10 |
@@ -72,7 +73,7 @@ leaves out raw escaped values from libraries that have no unescape function, and
 `results/2026-12-10/details.csv`; none reported upstream yet):
 
 * `\P\` (the truncation-character escape, defined from v2.8) is decoded as the letter `P` by HAPI 2.6.0, nHapi 3.2.4
-  and hl7v2 2.3.6, left encoded by node-hl7-client and redox-hl7-v2, and garbled by rust-hl7 (`f\P\g` reads `ff\Pg`), so in a v2.8 message with
+  hl7v2 2.3.6 and FastHL7 11.0.0, left encoded by node-hl7-client and redox-hl7-v2, and garbled by rust-hl7 (`f\P\g` reads `ff\Pg`), so in a v2.8 message with
   `MSH|^~\&#` the value `abcde\P\` reads `abcdeP` instead of `abcde#`.
 * Re-encoding turns literal text that looks like an escape sequence into a real one: HAPI, nHapi and hl7v2 read
   `\E\X41\E\` correctly as the text `\X41\` but write it back unescaped, so it re-reads as `A`; hl7v2 also writes a
@@ -86,6 +87,11 @@ leaves out raw escaped values from libraries that have no unescape function, and
   character count (`Müller` reads `Müll`) and keeps the CR in a segment's last field.
 * MSH-2 itself: node-hl7-client returns `""` for `MSH.2`; @medplum/core reads only four encoding characters
   (`^~\&#` reads `^~\&`); python-hl7 splits on `&` even when MSH-2 declares no subcomponent separator (`MSH|^~\`).
+* FastHL7 11.0.0's `Unescape` drops the escape characters around any sequence it does not decode, instead of keeping
+  the sequence: `\.sp2\` reads `.sp2`, `\.in+4\` reads `.in+4`, `\C2842\` reads `C2842`, `\P\` reads `P` (its
+  documentation only promises that `\H\`, `\N\` and `\Z..\` are kept). On policy cases it reads `\X414\` as `A`,
+  `\x41\` as `x41`, an unterminated `\F` as `F`, and throws `IndexOutOfRangeException` on an empty sequence (`a\\b`).
+  It has no encoder, so it has no round-trip score.
 * HAPI, nHapi and hl7apy reject the 2- and 3-character MSH-2 that v2.5.1 allows (Figure 2-1).
 
 ## Libraries

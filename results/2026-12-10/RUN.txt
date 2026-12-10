@@ -3,3 +3,6 @@ Runner outputs (raw/): GitHub Actions run https://github.com/Frostbyrne/hl7v2-co
 Scored locally with score.py of the commit that adds this directory (same corpus messages and paths; adds the
   ':P-escape' reason tag). Re-score: python3 -I score.py results/2026-12-10/raw <out dir>
 Library versions: raw/versions-*.txt and runners/manifest.json.
+FastHL7 (raw/fasthl7.jsonl, raw/versions-fasthl7.txt) was added later the same day from GitHub Actions run
+  https://github.com/Frostbyrne/hl7v2-conformance/actions/runs/48649758230 (dotnet toolchain only, commit 53a3064);
+  same corpus. Its nhapi output in that run matched raw/nhapi.jsonl value for value; the other runners' scores are unchanged.
