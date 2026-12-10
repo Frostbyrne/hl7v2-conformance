@@ -6,8 +6,8 @@
 #[path = "../common.rs"]
 mod common;
 use common::{run, Outcome, PathQ};
-use rusthl7::escape_sequence::EscapeSequence;
-use rusthl7::message::Message;
+use rusthl7::EscapeSequence;
+use rusthl7::Message;
 use std::convert::TryFrom;
 
 fn get(m: &Message, p: &PathQ) -> Option<String> {
