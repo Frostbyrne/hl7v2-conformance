@@ -3,8 +3,8 @@ drafts/
 __pycache__/
 node_modules/
 target/
-bin/
-obj/
+runners/nhapi/bin/
+runners/nhapi/obj/
 node_modules
 out/
 raw/
