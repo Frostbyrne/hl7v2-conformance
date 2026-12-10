@@ -1,0 +1,434 @@
+{
+ "hapi": {
+  "library": "HAPI v2 (ca.uhn.hapi)",
+  "version": "2.6.0",
+  "language": "Java",
+  "valid_cases": 222,
+  "valid_pass": 194,
+  "valid_pass_rate": 0.8739,
+  "policy_cases": 32,
+  "policy_pass": 15,
+  "policy_reject": 0,
+  "invalid_cases": 10,
+  "invalid_rejected": 6,
+  "cases_with": {
+   "S1": 14,
+   "S2": 25,
+   "P": 17,
+   "S3": 3,
+   "S4": 4
+  },
+  "cases_with_excluding_by_design": {
+   "S1": 14,
+   "S2": 25,
+   "P": 17,
+   "S3": 3,
+   "S4": 4
+  },
+  "s1_paths": 14,
+  "paths": 1686,
+  "cases_only_by_design": 0,
+  "cases_with_by_design": 0,
+  "accepted_alternatives": {
+   "hex-raw": 16,
+   "trailing-spaces-removed": 1
+  },
+  "ran": 264
+ },
+ "hl7-parser": {
+  "library": "hl7-parser (Rust crate)",
+  "version": "0.3.0",
+  "language": "Rust",
+  "valid_cases": 222,
+  "valid_pass": 34,
+  "valid_pass_rate": 0.1532,
+  "policy_cases": 32,
+  "policy_pass": 1,
+  "policy_reject": 0,
+  "invalid_cases": 10,
+  "invalid_rejected": 1,
+  "cases_with": {
+   "S2": 181,
+   "S1": 131,
+   "P": 31,
+   "S4": 9
+  },
+  "cases_with_excluding_by_design": {
+   "S2": 181,
+   "S1": 131,
+   "P": 31,
+   "S4": 9
+  },
+  "s1_paths": 519,
+  "paths": 1686,
+  "cases_only_by_design": 0,
+  "cases_with_by_design": 0,
+  "accepted_alternatives": {
+   "br-as-cr": 7
+  },
+  "ran": 264
+ },
+ "hl7-standard": {
+  "library": "hl7-standard",
+  "version": "1.0.4",
+  "language": "JavaScript",
+  "valid_cases": 222,
+  "valid_pass": 47,
+  "valid_pass_rate": 0.2117,
+  "policy_cases": 32,
+  "policy_pass": 22,
+  "policy_reject": 0,
+  "invalid_cases": 10,
+  "invalid_rejected": 3,
+  "cases_with": {
+   "S1": 174,
+   "S2": 112,
+   "P": 10,
+   "S4": 7
+  },
+  "cases_with_excluding_by_design": {
+   "S1": 108,
+   "S2": 112,
+   "P": 10,
+   "S4": 7
+  },
+  "s1_paths": 584,
+  "paths": 1686,
+  "cases_only_by_design": 61,
+  "cases_with_by_design": 88,
+  "accepted_alternatives": {
+   "hex-raw": 14
+  },
+  "ran": 264
+ },
+ "hl7apy": {
+  "library": "hl7apy",
+  "version": "1.3.5",
+  "language": "Python",
+  "valid_cases": 222,
+  "valid_pass": 63,
+  "valid_pass_rate": 0.2838,
+  "policy_cases": 32,
+  "policy_pass": 10,
+  "policy_reject": 10,
+  "invalid_cases": 10,
+  "invalid_rejected": 6,
+  "cases_with": {
+   "S1": 118,
+   "S2": 54,
+   "S3": 3,
+   "P": 12,
+   "S4": 4
+  },
+  "cases_with_excluding_by_design": {
+   "S2": 54,
+   "S3": 3,
+   "P": 12,
+   "S4": 4
+  },
+  "s1_paths": 132,
+  "paths": 1686,
+  "cases_only_by_design": 112,
+  "cases_with_by_design": 118,
+  "accepted_alternatives": {
+   "hex-raw": 15
+  },
+  "ran": 264
+ },
+ "hl7v2": {
+  "library": "hl7v2 (panates/node-hl7v2)",
+  "version": "2.3.6",
+  "language": "JavaScript",
+  "valid_cases": 222,
+  "valid_pass": 193,
+  "valid_pass_rate": 0.8694,
+  "policy_cases": 32,
+  "policy_pass": 24,
+  "policy_reject": 0,
+  "invalid_cases": 10,
+  "invalid_rejected": 1,
+  "cases_with": {
+   "S1": 14,
+   "S2": 29,
+   "P": 8,
+   "S4": 9
+  },
+  "cases_with_excluding_by_design": {
+   "S1": 14,
+   "S2": 29,
+   "P": 8,
+   "S4": 9
+  },
+  "s1_paths": 14,
+  "paths": 1686,
+  "cases_only_by_design": 0,
+  "cases_with_by_design": 0,
+  "accepted_alternatives": {
+   "hex-decoded": 1
+  },
+  "ran": 264
+ },
+ "lenaten-hl7": {
+  "library": "github.com/lenaten/hl7",
+  "version": "v0.0.0-20181009090854-63c5c49a56d9",
+  "language": "Go",
+  "valid_cases": 222,
+  "valid_pass": 68,
+  "valid_pass_rate": 0.3063,
+  "policy_cases": 32,
+  "policy_pass": 5,
+  "policy_reject": 0,
+  "invalid_cases": 10,
+  "invalid_rejected": 1,
+  "cases_with": {
+   "S1": 150,
+   "S3": 4,
+   "P": 27,
+   "S4": 9
+  },
+  "cases_with_excluding_by_design": {
+   "S3": 4,
+   "S1": 99,
+   "P": 27,
+   "S4": 9
+  },
+  "s1_paths": 215,
+  "paths": 1686,
+  "cases_only_by_design": 51,
+  "cases_with_by_design": 61,
+  "accepted_alternatives": {
+   "hex-raw": 11
+  },
+  "ran": 264
+ },
+ "medplum": {
+  "library": "@medplum/core Hl7Message",
+  "version": "5.2.18",
+  "language": "TypeScript",
+  "valid_cases": 222,
+  "valid_pass": 100,
+  "valid_pass_rate": 0.4505,
+  "policy_cases": 32,
+  "policy_pass": 24,
+  "policy_reject": 0,
+  "invalid_cases": 10,
+  "invalid_rejected": 1,
+  "cases_with": {
+   "S1": 122,
+   "P": 8,
+   "S4": 9
+  },
+  "cases_with_excluding_by_design": {
+   "S1": 4,
+   "P": 8,
+   "S4": 9
+  },
+  "s1_paths": 137,
+  "paths": 1686,
+  "cases_only_by_design": 118,
+  "cases_with_by_design": 119,
+  "accepted_alternatives": {
+   "hex-raw": 17
+  },
+  "ran": 264
+ },
+ "nhapi": {
+  "library": "nHapi",
+  "version": "3.2.4 (models V251, V28; nHapi.Base 3.2.3)",
+  "language": "C#",
+  "valid_cases": 222,
+  "valid_pass": 196,
+  "valid_pass_rate": 0.8829,
+  "policy_cases": 32,
+  "policy_pass": 15,
+  "policy_reject": 0,
+  "invalid_cases": 10,
+  "invalid_rejected": 7,
+  "cases_with": {
+   "S1": 14,
+   "S2": 23,
+   "P": 17,
+   "S3": 3,
+   "S4": 3
+  },
+  "cases_with_excluding_by_design": {
+   "S1": 14,
+   "S2": 23,
+   "P": 17,
+   "S3": 3,
+   "S4": 3
+  },
+  "s1_paths": 14,
+  "paths": 1686,
+  "cases_only_by_design": 0,
+  "cases_with_by_design": 0,
+  "accepted_alternatives": {
+   "hex-raw": 16
+  },
+  "ran": 264
+ },
+ "node-hl7-client": {
+  "library": "node-hl7-client",
+  "version": "4.2.0",
+  "language": "JavaScript",
+  "valid_cases": 222,
+  "valid_pass": 199,
+  "valid_pass_rate": 0.8964,
+  "policy_cases": 32,
+  "policy_pass": 31,
+  "policy_reject": 0,
+  "invalid_cases": 10,
+  "invalid_rejected": 1,
+  "cases_with": {
+   "S1": 23,
+   "P": 1,
+   "S4": 9
+  },
+  "cases_with_excluding_by_design": {
+   "S1": 23,
+   "P": 1,
+   "S4": 9
+  },
+  "s1_paths": 23,
+  "paths": 1686,
+  "cases_only_by_design": 0,
+  "cases_with_by_design": 0,
+  "accepted_alternatives": {
+   "hex-latin1": 3,
+   "hex-decoded": 1,
+   "highlight-stripped": 3
+  },
+  "ran": 264
+ },
+ "python-hl7": {
+  "library": "python-hl7 (hl7)",
+  "version": "0.6.0",
+  "language": "Python",
+  "valid_cases": 222,
+  "valid_pass": 197,
+  "valid_pass_rate": 0.8874,
+  "policy_cases": 32,
+  "policy_pass": 4,
+  "policy_reject": 0,
+  "invalid_cases": 10,
+  "invalid_rejected": 3,
+  "cases_with": {
+   "S1": 25,
+   "P": 28,
+   "S4": 7
+  },
+  "cases_with_excluding_by_design": {
+   "P": 28,
+   "S1": 2,
+   "S4": 7
+  },
+  "s1_paths": 25,
+  "paths": 1686,
+  "cases_only_by_design": 23,
+  "cases_with_by_design": 23,
+  "accepted_alternatives": {
+   "hex-latin1": 3,
+   "hex-decoded": 1,
+   "br-as-cr": 7
+  },
+  "ran": 264
+ },
+ "redox-hl7-v2": {
+  "library": "@redox-opensource/redox-hl7-v2",
+  "version": "2.0.0",
+  "language": "JavaScript",
+  "valid_cases": 222,
+  "valid_pass": 157,
+  "valid_pass_rate": 0.7072,
+  "policy_cases": 32,
+  "policy_pass": 27,
+  "policy_reject": 0,
+  "invalid_cases": 10,
+  "invalid_rejected": 2,
+  "cases_with": {
+   "S1": 50,
+   "S2": 65,
+   "P": 5,
+   "S4": 8
+  },
+  "cases_with_excluding_by_design": {
+   "S1": 42,
+   "S2": 57,
+   "P": 2,
+   "S4": 8
+  },
+  "s1_paths": 69,
+  "paths": 1686,
+  "cases_only_by_design": 11,
+  "cases_with_by_design": 11,
+  "accepted_alternatives": {
+   "hex-raw": 17
+  },
+  "ran": 264
+ },
+ "rust-hl7": {
+  "library": "rust-hl7 (rusthl7 crate)",
+  "version": "0.5.0",
+  "language": "Rust",
+  "valid_cases": 222,
+  "valid_pass": 183,
+  "valid_pass_rate": 0.8243,
+  "policy_cases": 32,
+  "policy_pass": 7,
+  "policy_reject": 0,
+  "invalid_cases": 10,
+  "invalid_rejected": 1,
+  "cases_with": {
+   "S1": 39,
+   "P": 25,
+   "S4": 9
+  },
+  "cases_with_excluding_by_design": {
+   "S1": 39,
+   "P": 25,
+   "S4": 9
+  },
+  "s1_paths": 48,
+  "paths": 1686,
+  "cases_only_by_design": 0,
+  "cases_with_by_design": 0,
+  "accepted_alternatives": {
+   "hex-raw": 4,
+   "hex-decoded": 1
+  },
+  "ran": 264
+ },
+ "simple-hl7": {
+  "library": "simple-hl7",
+  "version": "3.3.0",
+  "language": "JavaScript",
+  "valid_cases": 222,
+  "valid_pass": 46,
+  "valid_pass_rate": 0.2072,
+  "policy_cases": 32,
+  "policy_pass": 8,
+  "policy_reject": 0,
+  "invalid_cases": 10,
+  "invalid_rejected": 0,
+  "cases_with": {
+   "S1": 176,
+   "S2": 111,
+   "P": 24,
+   "S4": 10
+  },
+  "cases_with_excluding_by_design": {
+   "S1": 112,
+   "S2": 111,
+   "P": 24,
+   "S4": 10
+  },
+  "s1_paths": 585,
+  "paths": 1686,
+  "cases_only_by_design": 59,
+  "cases_with_by_design": 88,
+  "accepted_alternatives": {
+   "hex-raw": 12
+  },
+  "ran": 264
+ }
+}

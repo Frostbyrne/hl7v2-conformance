@@ -1,0 +1,5 @@
+Runner outputs (raw/): GitHub Actions run https://github.com/Frostbyrne/hl7v2-conformance/actions/runs/48636094144
+  at commit f4d4fc7b51a2692babaebac0a2e07ca764a21d1c (corpus/cases.jsonl as committed there), 2026-12-10.
+Scored locally with score.py of the commit that adds this directory (same corpus messages and paths; adds the
+  ':P-escape' reason tag). Re-score: python3 -I score.py results/2026-12-10/raw <out dir>
+Library versions: raw/versions-*.txt and runners/manifest.json.

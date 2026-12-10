@@ -142,7 +142,7 @@ def by_design(manifest_entry, f):
     for rule in manifest_entry.get("by_design", []):
         if rule.get("class") and rule["class"] != f["class"]:
             continue
-        if rule.get("reason") and not re.fullmatch(rule["reason"], f["reason"]):
+        if rule.get("reason") and not re.fullmatch(rule["reason"], f["reason"].split(":")[0]):
             continue
         if rule.get("category") and not re.fullmatch(rule["category"], f["category"]):
             continue
@@ -154,6 +154,15 @@ def by_design(manifest_entry, f):
             continue
         return rule.get("note", "by design")
     return ""
+
+
+def escape_char(c):
+    if c["kind"] == "invalid":
+        return None
+    try:
+        return er7.read_delimiters(c["message"])[0].escape
+    except er7.ER7Error:
+        return None
 
 
 def score_runner(name, cases, outs, manifest_entry):
@@ -192,7 +201,11 @@ def score_runner(name, cases, outs, manifest_entry):
                     alts[k[1]] += 1
                     continue
                 err = (r.get("path_errors") or {}).get(p["path"], "")
-                add("S1", k[1] if not err else "accessor-error", p["path"], p["expected"], got, err)
+                reason = k[1] if not err else "accessor-error"
+                e = c.get("escape_char")
+                if e and f"{e}P{e}" in p["raw"] and not err:
+                    reason += ":P-escape"  # the value holds \P\ (v2.8+ truncation character escape)
+                add("S1", reason, p["path"], p["expected"], got, err)
             if r.get("roundtrip_unsupported"):  # the library has no encoder for a parsed message
                 pass
             elif r.get("phase") == "encode":
@@ -222,6 +235,8 @@ def main():
     raw_dir, out_dir = sys.argv[1], sys.argv[2]
     os.makedirs(out_dir, exist_ok=True)
     cases = load_cases()
+    for c in cases:
+        c["escape_char"] = escape_char(c)
     manifest = load_manifest()
     runners = sorted(f[:-6] for f in os.listdir(raw_dir) if f.endswith(".jsonl"))
     all_findings, scores, matrix = [], {}, {}
