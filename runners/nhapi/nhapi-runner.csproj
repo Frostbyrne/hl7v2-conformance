@@ -8,7 +8,7 @@
     <InvariantGlobalization>true</InvariantGlobalization>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="nHapi.Base" Version="3.2.4" />
+    <PackageReference Include="nHapi.Base" Version="3.2.3" />
     <PackageReference Include="nHapi.Model.V251" Version="3.2.4" />
     <PackageReference Include="nHapi.Model.V28" Version="3.2.4" />
   </ItemGroup>
