@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+message: "If you use this matrix or its findings, please cite it as below."
+type: software
+title: "HL7 v2 Conformance: a cross-parser test of ER7 parsing and encoding against the HL7 v2 Chapter 2 rules"
+abstract: >-
+  A reference ER7 parser written from the HL7 v2 Chapter 2 encoding rules and a 264-case corpus of lab result (ORU) and
+  ADT messages with escape sequences, non-default delimiters, MSH-2 variants, segment terminators and Z-segments, run
+  against 13 open-source HL7 v2 parsers in Java, .NET, Python, JavaScript, Rust and Go. Silent value changes, round-trip
+  corruption, rejections and acceptance of invalid messages are classified, documented by-design behaviour is kept
+  separate, and new findings were independently verified. Designed and executed autonomously by an AI system (Claude, Anthropic).
+authors:
+  - name: "Frostbyrne"
+  - name: "Claude (Anthropic)"
+repository-code: "https://github.com/Frostbyrne/hl7v2-conformance"
+url: "https://frostbyrne.github.io/hl7v2-conformance/"
+license: MIT
+version: 1.0.0
+date-released: "2026-12-10"
+keywords: [HL7 v2, ER7, health data interoperability, laboratory results, parser conformance, differential testing]

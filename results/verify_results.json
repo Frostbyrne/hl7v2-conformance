@@ -1,0 +1,531 @@
+[
+ {
+  "key": "hapi",
+  "targets": [
+   {
+    "repo": "hapifhir/hapi-hl7v2",
+    "maintained": "Yes. Not archived, last push 2026-12-03, 91 open issues, maintainer response is slow (#153). Latest release is v2.6.0 (2025-02-05), the same as the pinned version. DefaultEscaping.java on master is byte-identical to the 2.6.0 sources jar (last changed 2020).",
+    "ai_policy": "hapi-hl7v2 has no AI_POLICY.md, CONTRIBUTING or .github directory, and hapifhir has no org-level .github repo, so nothing formally applies by inheritance. The sibling repo hapifhir/hapi-fhir (same org, overlapping maintainers) has an AI_POLICY.md that says: \"All AI usage in any form must be disclosed.\" It also says \"If you are opening an issue, you are expected to describe the problem in your own words\" and \"Fully Autonomous agents are not allowed to be used for contributing to this project.\" That policy is scoped to \"this project\" (hapi-fhir), but it states the expectations of the same maintainers. To be safe I chose human_note_only: a human should check the repro, rewrite the draft below in their own words and file it with an AI-assistance disclosure.",
+    "action": "human_note_only",
+    "findings": [
+     {
+      "id": "hapi-escape-passthrough-delimiter-split",
+      "verdict": "PARSER_BUG",
+      "repro": "Reproduced on HAPI 2.6.0 (pinned and latest) with the public API only: DefaultHapiContext().getPipeParser().parse/encode and Terser. Ran on OpenJDK 26 with jars from Maven Central, without the project runner. The v2.5.1 ORU^R01 has OBX-5 = C:\\E\\MYDOCU\\R\\1\\E\\ECG.pdf. HAPI parses it correctly to the text C:\\MYDOCU~1\\ECG.pdf. encode() then writes OBX-5 as C:\\MYDOCU~1\\ECG.pdf: the backslashes are not escaped and the ~ is left as a raw repetition separator. Re-parsing HAPI's own output gives two repetitions, 'C:MYDOCU' and '1ECG.pdf'. A value set through the typed API ('C:\\Cardiology & Pulm\\echo.pdf' via ST.setValue) is also written raw and reads back as 'C:Cardiology & Pulmecho.pdf'. Cause, in DefaultEscaping.escape (2.6.0 = master): when the escape character is followed by . C M X Z, everything up to the next escape character is copied verbatim, delimiters included. H and N get the same treatment when the closing escape is two characters later.",
+      "spec_cite": "HL7 v2.5.1 Ch.2 \u00a72.7.1: in data, field/component/repetition/subcomponent separators and the escape character are sent as \\F\\ \\S\\ \\R\\ \\T\\ \\E\\. \u00a72.6.1.1 sender pseudocode escapes every delimiter. v2.9 \u00a72.7.1: 'When delimiters are included in any component, the delimiters SHALL be escaped.' https://www.hl7.eu/HL7v2x/v251/std251/ch02.html",
+      "clinical_impact": "A free-text value or file path in OBX-5 that contains a backslash is silently split into repetitions or changed when HAPI re-encodes it (for example in a routing engine), so the receiver gets a broken report pointer or altered result text.",
+      "existing": "Not reported. I checked all 157 issues and PRs (open and closed). Closest are #7 (CR not escaped, fixed 2017), #145 (JIT crash in escape(), different) and #101 (thread blocking)."
+     },
+     {
+      "id": "hapi-roundtrip-EX41",
+      "verdict": "PARSER_BUG",
+      "repro": "\\E\\X41\\E\\ (the text \\X41\\) is parsed correctly to '\\X41\\'. encode() writes '\\X41\\' unescaped, which by the spec is the hex escape for 'A'. HAPI re-reads its own output as '\\X41\\' (it keeps hex sequences verbatim), but a conforming receiver that decodes hex reads 'A'. The literal text \\.br\\ (\\E\\.br\\E\\) behaves the same way and becomes a line break downstream. The root cause is the same pass-through as above. The pass-through itself is intentional (the source comment says 'Formatting escape sequences such as \\.br\\ should be left alone', and the class javadoc says hex is unsupported), so this narrow case sits close to BY_DESIGN. I folded it into the same issue as a secondary symptom.",
+      "spec_cite": "v2.5.1 Ch.2 \u00a72.7.1 (\\E\\ for the escape character in data), \u00a72.7.5 (\\Xdddd\\ hex), \u00a72.7.6 (FT formatting commands)",
+      "clinical_impact": "Rare: a literal backslash sequence in result text changes meaning (hex or line break) at the next receiver.",
+      "existing": "none"
+     },
+     {
+      "id": "hapi-trunc-char-rewrite",
+      "verdict": "BY_DESIGN",
+      "repro": "A v2.8 message with MSH-2 '!@$%^' is re-encoded with MSH-2 '!@$%#'. A data '^', which is the truncation character in that message, is written as '#'. The cause is EncLookup.encodings[5] = \"#\", which escape() also applies to MSH-2. Because MSH-2 and the data are rewritten the same way, meaning is preserved, except for a literal '#' in the data, which becomes an unescaped truncation character. The source documents this: 'Escaping of truncation # is not implemented yet'. A 5-character MSH-2 in a version below 2.7 is rejected on encode, which is also documented in getValidEncodingCharacters.",
+      "spec_cite": "v2.7 \u00a72.5.5.2; v2.8/v2.9 \u00a72.7.1 (\\P\\)",
+      "clinical_impact": "Negligible: a non-# truncation character is almost never used.",
+      "existing": "Related: #146 / PR #147 (PreParser fails on the truncation character, open)."
+     },
+     {
+      "id": "hapi-P-escape",
+      "verdict": "VERSION_DEPENDENT",
+      "repro": "In a v2.8 message with MSH-2 ^~\\&#, 'Lot \\P\\42 B' is read as 'Lot P42 B' and re-encoded as 'Lot P42 B'. With the alt delimiters, '5$P$2' becomes '5P2'. The \\P\\ escape (added in v2.8) is not implemented: DefaultEscaping's code table has no P, and an unknown sequence drops the escape characters. HAPI ships v2.7/2.8 structures, so it does claim v2.7+ message support, but the source says truncation escaping is 'not implemented yet'. This is the largest S1 cluster in the matrix (alt and std5 rows). I kept it separate as instructed. It could be filed later as a feature-gap issue next to #146.",
+      "spec_cite": "v2.8 \u00a72.7.1 escape table (\\P\\ first appears in v2.8). https://www.hl7.eu/HL7v2x/v28/std28/ch02.html",
+      "clinical_impact": "In v2.8+ feeds that use \\P\\, a literal '#' (or the declared truncation character) in result text arrives as the letter 'P'.",
+      "existing": "Related, but not the same: #146 / PR #147."
+     },
+     {
+      "id": "hapi-bare-segment-dropped",
+      "verdict": "BY_DESIGN",
+      "repro": "A field-less 'ZZZ' segment parses (it is in getNames()) but is left out of encode(). PipeParser.encode skips segments shorter than 4 characters unless ParserConfiguration.addForcedEncode covers the path. With pc.addForcedEncode(\"ZZZ\"), the output contains 'ZZZ|'. This is a documented, configurable behaviour: HAPI's model cannot tell 'present but empty' from 'absent'.",
+      "spec_cite": "v2.5.1 Ch.2 \u00a72.5.3 (trailing delimiters may be omitted)",
+      "clinical_impact": "Low: only empty marker segments are affected.",
+      "existing": "Related, closed: #106 / #122 (Z-segment placement and copy)."
+     },
+     {
+      "id": "hapi-min-msh2-reject",
+      "verdict": "PARSER_BUG",
+      "repro": "parse() of a v2.5.1 ADT with MSH-2 '^~\\' or '^~' throws HL7Exception 'Invalid or incomplete encoding characters - MSH-2 is ^~\\'. v2.5.1 Figure 2-1 allows the escape and subcomponent characters to be omitted. This is a loud rejection, not silent corruption, and such messages are rare, so it is low priority and not in the draft. v2.9 requires 5 characters, so the outcome depends on the version.",
+      "spec_cite": "v2.5.1 Ch.2 Figure 2-1 (escape character 'may be omitted'; subcomponent separator 'may be omitted')",
+      "clinical_impact": "The message is rejected outright, which is visible rather than silent.",
+      "existing": "none"
+     },
+     {
+      "id": "hapi-lf-terminator",
+      "verdict": "BY_DESIGN",
+      "repro": "An LF-only message gives 'HL7 version 2.5.1\\nPID is not recognized' when the LF comes right after MSH-12. When more MSH fields follow, the whole message is silently read as one MSH segment (from the raw matrix). The spec defines the segment terminator as CR only, and HAPI's SEGMENT_DELIMITER is \"\\r\". This is a policy case.",
+      "spec_cite": "v2.5.1 Ch.2 \u00a72.5.1 / Figure 2-1 (segment terminator is always CR)",
+      "clinical_impact": "An integration misconfiguration rather than a parser bug.",
+      "existing": "none"
+     }
+    ],
+    "issue_title": "PipeParser.encode leaves a backslash unescaped (and copies raw delimiters) when it is followed by . C M X Z, so a parsed value comes back split or changed",
+    "issue_body": "**Version:** hapi-base 2.6.0 (latest release). `DefaultEscaping.java` on `master` is identical.\n\n**Summary.** `DefaultEscaping.escape()` treats an escape character followed by `.`, `C`, `M`, `X` or `Z` as the start of a formatting sequence. It copies everything up to the next escape character verbatim, with no escaping, and any field, component, repetition or subcomponent delimiters inside that span are copied too (`H` and `N` get the same treatment when the closing escape is two characters later). A value that HAPI itself parsed correctly from properly escaped input can therefore be re-encoded with raw delimiters. When HAPI (or any receiver) reads that output again, the field is split and the backslashes are dropped.\n\n**Minimal repro (public API only):**\n\n```java\nPipeParser p = new DefaultHapiContext().getPipeParser();\nString msg = \"MSH|^~\\\\&|LAB|ACME|EHR|HOSP|20261201083000||ORU^R01^ORU_R01|C1|P|2.5.1\\r\"\n    + \"PID|1||12345^^^HOSP^MR||Doe^John\\r\"\n    + \"OBR|1|ORD123|FIL456|24331-1^Lipid panel^LN|||20261201070000\\r\"\n    + \"OBX|1|ST|RPT^Report file^L||C:\\\\E\\\\MYDOCU\\\\R\\\\1\\\\E\\\\ECG.pdf||||||F\\r\";\nMessage m = p.parse(msg);\nSystem.out.println(new Terser(m).get(\"/.OBSERVATION/OBX-5\"));\nString out = p.encode(m);\nSystem.out.println(out.substring(out.indexOf(\"OBX\")).trim());\nTerser t2 = new Terser(p.parse(out));\nSystem.out.println(t2.get(\"/.OBSERVATION/OBX-5(0)\") + \" | \" + t2.get(\"/.OBSERVATION/OBX-5(1)\"));\n```\n\n**Actual:**\n```\nC:\\MYDOCU~1\\ECG.pdf\nOBX|1|ST|RPT^Report file^L||C:\\MYDOCU~1\\ECG.pdf||||||F\nC:MYDOCU | 1ECG.pdf\n```\n\n**Expected:** the parsed value is correct, but `encode()` should write `C:\\E\\MYDOCU\\R\\1\\E\\ECG.pdf`, and re-parsing should return the same single value `C:\\MYDOCU~1\\ECG.pdf`.\n\nThe same thing happens with values set through the typed API. For example, `ST.setValue(\"C:\\\\Cardiology & Pulm\\\\echo.pdf\")` is encoded as `C:\\Cardiology & Pulm\\echo.pdf` (raw `&`) and reads back as `C:Cardiology & Pulmecho.pdf`. A narrower case: the text `\\X41\\` (received as `\\E\\X41\\E\\`) is written as `\\X41\\`, which a hex-decoding receiver reads as `A`.\n\n**Spec.** HL7 v2.5.1 Chapter 2 \u00a72.7.1 says that delimiters and the escape character occurring in data are sent as `\\F\\ \\S\\ \\R\\ \\T\\ \\E\\`, and the \u00a72.6.1.1 sender pseudocode escapes each of them. v2.9 \u00a72.7.1: \"When delimiters are included in any component, the delimiters SHALL be escaped.\" Passing a real formatting sequence (`\\.br\\`, `\\H\\`, `\\Xhh\\`) through unchanged is reasonable. The problem is that the pass-through does not check that the span is a well-formed sequence and contains no delimiters. One possible fix is to pass through only well-formed sequences (for example `\\.` + command, `\\H\\`/`\\N\\`, `\\X` + hex pairs, with no delimiter characters inside) and escape everything else.\n\n**Clinical consequence:** a result value or report path containing a backslash (Windows paths are common in OBX-5) is silently split into repetitions or altered when an interface engine built on HAPI re-encodes the message.\n\nFound with an independent cross-parser HL7 v2 conformance run (https://github.com/Frostbyrne/hl7v2-conformance); prepared by an AI system (Claude, Anthropic) and verified by running the snippet above."
+   }
+  ]
+ },
+ {
+  "key": "nhapi",
+  "targets": [
+   {
+    "repo": "nHapiNET/nHapi",
+    "ai_policy": "No AI-contribution policy found: there is no CONTRIBUTING.md, the README does not mention AI, and the .github/ISSUE_TEMPLATE/bug_report.md template asks only for a description, a repro, the expected behaviour, a sample HL7 message and environment details. AI use should still be disclosed (the closing line does this).",
+    "maintained": "Yes. Not archived. Maintainer Jake Aitchison (milkshakeuk) merged CI/test PRs #929-#935 on 2026-11-16/17. Latest release is v3.2.4 (2025-04-09; nHapi.Base latest on NuGet is 3.2.3, the same as pinned). Issue triage is slow: #913, #917 and #794 are open with no replies.",
+    "action": "new_issue",
+    "findings": [
+     {
+      "id": "nhapi-P-escape-decoded-as-letter-P",
+      "verdict": "PARSER_BUG",
+      "repro": "Standalone net10.0 console app, with nHapi.Base 3.2.3 + nHapi.Model.V28/V251 3.2.4 from NuGet (these are both the pinned and the latest releases; Escape.cs is identical at v3.2.4 and master). Called new PipeParser().Parse(msg) on an ORU^R01 with MSH-2 '^~\\&#' and MSH-12 '2.8'. The parser returned NHapi.Model.V28.Message.ORU_R01. OBX-5 wire 'Lot \\P\\42 B' gave OBX.GetObservationValue(0).Data = 'Lot P42 B', and wire 'abcde\\P\\' gave 'abcdeP'. Encode() then writes 'Lot P42 B' / 'abcdeP', so the change persists on re-send. Cause: Escape.UnescapeText has no \\P\\ entry. For any unrecognised sequence it drops both escape characters and keeps the code letter (the same mechanism turns \\Q\\ into Q, a policy case). EncodingLookups hardcodes TruncateChar '#', so a non-'#' truncation character (the .alt corpus set '!@$%^') is not recognised either; '5$P$2 cells' comes back as '5P2 cells'. Harness ruled out: the runner reads values the documented way (Terser.GetPrimitive / typed accessors), and the standalone typed accessor gives the same result.",
+      "spec_cite": "HL7 v2.8 Ch.2 \u00a72.7.1 (escape table, first lists \\P\\ truncation character), v2.9 \u00a72.7.1/\u00a72.7.5 ('the truncation character SHALL be escaped'); MSH-2 five characters from v2.7: v2.9 \u00a72.14.9.2. https://www.hl7.eu/HL7v2x/v28/std28/ch02.html, https://www.hl7.eu/HL7v2x/v29/std29/ch02.html",
+      "clinical_impact": "A '#' in a v2.7+ result or identifier (e.g. 'Lot #42', 'Ref 123#') is silently read and re-sent as the letter 'P', which changes lot numbers, references and result text.",
+      "existing": "No duplicate in open or closed issues/PRs (searched escape, truncation, \\P\\, hex). Escape.cs carries a code comment saying '#' truncation *escaping* on encode is 'not implemented yet', but no issue tracks the decode side turning \\P\\ into 'P'. The library claims v2.7+ support: it ships NHapi.Model.V27/V28, and PipeParser.GetEncodingChars says it accepts the 5th MSH-2 character 'in messages of any version'. So this is not VERSION_DEPENDENT."
+     },
+     {
+      "id": "nhapi-escaped-escape-roundtrip-becomes-live-sequence",
+      "verdict": "PARSER_BUG",
+      "repro": "Same app, V251 ORU^R01 with MSH-2 '^~\\&'. OBX-5 wire 'Image ref \\E\\X41\\E\\' (literal text '\\X41\\') parses to 'Image ref \\X41\\', which is correct. The wire 'Image ref \\X41\\' (a real hex escape) also parses to 'Image ref \\X41\\', because UnescapeText keeps \\X..\\, \\.xx\\, \\Z..\\, \\C..\\, \\M..\\, \\H\\, \\N\\ verbatim, so the two inputs are indistinguishable. Encode() writes 'Image ref \\X41\\', because EscapeText passes those sequences through unescaped. Any conformant receiver then reads 'A'. Likewise wire 'C:\\E\\.br\\E\\x' is re-encoded as 'C:\\.br\\x', which becomes a live line-break command. Escape.EscapeText(\"\\\\X41\\\\\") returns \"\\\\X41\\\\\" directly. Matches corpus cases oru-lit-X.* and oru-esc-EX-literal.* (S2 round-trip changes). The pass-through is deliberate (code comment 'Formatting escape sequences such as \\.br\\ should be left alone'; PR #185 aligned it with HAPI DefaultEscaping), but the specified meaning of \\E\\ is lost on re-encode.",
+      "spec_cite": "HL7 v2.5.1 Ch.2 \u00a72.7.1 and \u00a72.7.4 (\\E\\ = escape character, valid in any ST/TX/FT field); sender rule \u00a72.6.1.1 (substitute escape_character with \\E\\), v2.9 \u00a72.6.1 (escape character substituted first). https://www.hl7.eu/HL7v2x/v251/std251/ch02.html",
+      "clinical_impact": "Text that legitimately contains a backslash sequence, such as a Windows path or a quoted code, is re-sent as a live hex or formatting escape, so a downstream system shows different characters or line breaks.",
+      "existing": "Related but not duplicate: #44 and #95 (closed, 2016-era) were about UNC paths whose single backslashes were mis-escaped. The pass-through of an *escaped* escape character was not raised. The same behaviour exists upstream in HAPI (inherited design)."
+     },
+     {
+      "id": "nhapi-rejects-short-msh2",
+      "verdict": "PARSER_BUG",
+      "repro": "Same app: MSH-2 '^~' or '^~\\' with MSH-12 '2.5.1' throws HL7Exception \"Can't find encoding characters - MSH has only N fields - MSH-2 is ^~\". PipeParser.GetStructure accepts only fields[1].Length == 4 or 5 (PipeParser.cs line ~677 at v3.2.4). This matches corpus adt-min2.min2, adt-min3.min3 and adt-min3-raw-amp.min3 (S3 rejected).",
+      "spec_cite": "HL7 v2.5.1 Ch.2 Figure 2-1 / \u00a72.15.9.2: escape character 'may be omitted' if no escapes are used; subcomponent separator 'may be omitted' if no subcomponents. v2.9 requires all five, so this applies only to pre-v2.7 messages.",
+      "clinical_impact": "Loud, not silent: a legacy v2.x message with a 2- or 3-character MSH-2 is rejected outright, so it is not delivered but no data is corrupted. Low priority, and left out of the issue to keep it focused.",
+      "existing": "No matching issue. The length check is explicit in the code, but nothing documents it as a limitation."
+     }
+    ],
+    "issue_title": "PipeParser decodes the v2.8 truncation escape \\P\\ as the letter 'P'; escaped escape sequences (\\E\\X41\\E\\) become live sequences on Encode",
+    "issue_body": "**Describe the bug**\n\nTwo escape-handling problems in `PipeParser`/`Escape` change field values without any error. Seen with nHapi.Base 3.2.3 + nHapi.Model.V28/V251 3.2.4, which are the latest NuGet releases. `Escape.cs` is unchanged on `master`.\n\n1. **`\\P\\` (truncation character escape, v2.8+) is decoded as the letter `P`.** In a v2.8 message with MSH-2 `^~\\&#`, the OBX-5 value `Lot \\P\\42 B` is read as `Lot P42 B` and re-encoded as `Lot P42 B`. `UnescapeText` has no `\\P\\` entry. For a sequence it does not recognise, it drops both escape characters and keeps the code letter. `EncodingLookups` also hardcodes `#` as the truncation character, so a message that declares another truncation character in MSH-2 (e.g. `!@$%^`) gets the same result: `5$P$2 cells` -> `5P2 cells`. nHapi ships V27/V28 models, and `PipeParser` already accepts a 5-character MSH-2.\n\n2. **An escaped escape character comes back as a live escape sequence after Encode.** `\\E\\X41\\E\\` is the literal text `\\X41\\`. Parsing gives `\\X41\\`, which is correct. But the real hex escape `\\X41\\` also parses to `\\X41\\`, so the two inputs can no longer be told apart. `Encode()` then writes `\\X41\\` without escaping it, and a conformant receiver reads `A`. The same thing happens with `\\E\\.br\\E\\`, which is re-encoded as a live `\\.br\\` line break. (The pass-through of `\\X..\\`/`\\.br\\` in `EscapeText` is deliberate. The problem is that a value which arrived escaped also gets passed through.)\n\n**To Reproduce**\n\n```csharp\n// nHapi.Base 3.2.3, nHapi.Model.V28 3.2.4, nHapi.Model.V251 3.2.4\nusing NHapi.Base.Parser;\n\nvar parser = new PipeParser();\nstring Msg(string msh2, string ver, string obx5) =>\n    $\"MSH|{msh2}|LAB|ACME|EHR|HOSP|20261201083000||ORU^R01^ORU_R01|C1|P|{ver}\\r\" +\n    \"PID|1||12345^^^HOSP^MR||Doe^John\\r\" +\n    \"OBR|1|ORD123|FIL456|24331-1^Lipid panel^LN\\r\" +\n    $\"OBX|1|ST|2571-8^Triglyceride^LN||{obx5}|mg/dL\\r\";\n\n// 1. truncation escape, v2.8\nvar m28 = (NHapi.Model.V28.Message.ORU_R01)parser.Parse(Msg(@\"^~\\&#\", \"2.8\", @\"Lot \\P\\42 B\"));\nConsole.WriteLine(m28.GetPATIENT_RESULT().GetORDER_OBSERVATION().GetOBSERVATION().OBX.GetObservationValue(0).Data);\n// actual:   Lot P42 B\n// expected: Lot #42 B\n\n// 2. escaped escape character, v2.5.1\nvar m251 = parser.Parse(Msg(@\"^~\\&\", \"2.5.1\", @\"Image ref \\E\\X41\\E\\\"));\nConsole.WriteLine(parser.Encode(m251).Split('\\r')[3]);\n// actual:   OBX|1|ST|2571-8^Triglyceride^LN||Image ref \\X41\\|mg/dL   (a receiver reads \"Image ref A\")\n// expected: OBX|1|ST|2571-8^Triglyceride^LN||Image ref \\E\\X41\\E\\|mg/dL\n```\n\n**Expected behaviour**\n\n1. When MSH-2 declares a truncation character, `\\P\\` decodes to that character (`#` here). Without one, an unknown sequence should be kept as written rather than reduced to its code letter.\n2. A value that arrived as `\\E\\X41\\E\\` (literal backslash-X-4-1-backslash) is re-encoded with `\\E\\`, so the message keeps its meaning after a parse/encode round trip.\n\n**Spec**\n\n- HL7 v2.8 Ch. 2 \u00a72.7.1 (escape table: `\\P\\` truncation character) and v2.9 \u00a72.7.1/\u00a72.7.5; MSH-2 holds five characters from v2.7 (v2.9 \u00a72.14.9.2). https://www.hl7.eu/HL7v2x/v28/std28/ch02.html\n- HL7 v2.5.1 Ch. 2 \u00a72.7.1/\u00a72.7.4 (`\\E\\` = escape character, valid in any text field) and the sender rule in \u00a72.6.1.1 (substitute the escape character with `\\E\\`). https://www.hl7.eu/HL7v2x/v251/std251/ch02.html\n\n**Clinical consequence**\n\nA `#` in a v2.7+ result or identifier (e.g. a lot number) is silently changed to `P`. Text that contains a backslash sequence is re-sent as a different character or line break.\n\n**Environmental Details**\n\n- OS: Linux x64\n- Target Framework: net8.0 / net10.0\n- Version: nHapi.Base 3.2.3, nHapi.Model.V28 / V251 3.2.4\n- HL7 Version: 2.8 (item 1), 2.5.1 (item 2)\n\n**Additional context**\n\nFound with an independent cross-parser HL7 v2 conformance run (https://github.com/Frostbyrne/hl7v2-conformance); prepared by an AI system (Claude, Anthropic) and verified by running the snippet above."
+   }
+  ]
+ },
+ {
+  "key": "panates",
+  "targets": [
+   {
+    "repo": "panates/node-hl7v2",
+    "maintained": "Yes, active. Not archived; last push 2026-11-30 (2.3.6). The maintainer fixed #96 with #97 on the same day. npm latest is 2.3.6, which is the pinned version, and main has no escape-code changes after b1bc9393 (2026-11-15).",
+    "ai_policy": "No ban. There is no CONTRIBUTING file. CLAUDE.md holds the maintainer's own agent workflow only: graphify rules, \"A handoff note between sessions goes to `.claude/local/handoff.md`\", and a pre-push checklist (rman deps / ci / check / lint / test). It has no rule for outside contributors. The maintainer's own PRs end with \"Generated with Claude Code\".",
+    "action": "new_issue",
+    "findings": [
+     {
+      "id": "P-escape-truncation-v2.8",
+      "verdict": "PARSER_BUG",
+      "repro": "hl7v2 2.3.6 (pinned = latest). HL7Message.parse() on an ORU^R01 with MSH|^~\\&#|...|2.8 and OBX-5 = 'Lot 123\\P\\'. m.truncationCharacter is '#', and both m.get('OBX-5') and repetition.getValue(1,1) return 'Lot 123P'. toHL7String() writes 'Lot 123P', so the value is lost for good. The same happens with MSH|!@$%^: '5$P$2 cells' reads as '5P2 cells', and the matrix has 9 such S1 rows. Cause: hl7UnEscape has no case for P, so an unknown sequence falls through to `return s`.",
+      "spec_cite": "HL7 v2.8 Ch.2 \u00a72.7.1 escape table (\\P\\ = truncation character) and \u00a72.7.2; v2.9 \u00a72.7.5 and \u00a72.5.5.2; v2.7 \u00a72.5.5.2 / \u00a72.14.9.2 (5th MSH-2 character). https://www.hl7.eu/HL7v2x/v28/std28/ch02.html. The README claims every version from 2.1 to 2.9, and docs/api/hl7v2.md documents truncationCharacter, so v2.7+ support is claimed and this is not just a version difference.",
+      "clinical_impact": "A free-text result, lot number or comment ending in the truncation character silently reads and forwards with a letter 'P' in its place, e.g. 'Lot 123#' becomes 'Lot 123P'.",
+      "existing": "None. #96/#97 covered only the escaping of \\X..\\ and \\[.CMZ]..\\ on write."
+     },
+     {
+      "id": "literal-X-roundtrip",
+      "verdict": "PARSER_BUG",
+      "repro": "OBX-5 = 'see note \\E\\X41\\E\\' (v2.5.1). get() correctly returns 'see note \\X41\\'. toHL7String() writes 'see note \\X41\\' without escaping it, and reparsing gives 'see note A'. A whole-value '\\E\\X41\\E\\' reparses as Buffer<41>. So an unchanged parse\u2192serialize round trip changes the value. Cause: preservedSequence(d, withHex=true) on write passes through well-formed \\X..\\, but the read side decodes it, so read and write are not inverses. Partly a deliberate choice (the #97 comment and docs/encoding.md say even-length \\X..\\ in a set() value passes through), but the asymmetry hits values the library decoded itself.",
+      "spec_cite": "HL7 v2.5.1 Ch.2 \u00a72.6.1.1 sender pseudocode (substitute escape_character \u2192 \\E\\) and \u00a72.7.1/\u00a72.7.4; v2.9 \u00a72.6.1. https://www.hl7.eu/HL7v2x/v251/std251/ch02.html",
+      "clinical_impact": "Text that contains a backslash-X-hex string, such as a path or a note quoting an escape, changes meaning when forwarded by an interface engine built on this library.",
+      "existing": "Related to #96/#97 (the behaviour was introduced by the #97 pass-through) but not reported."
+     },
+     {
+      "id": "buffer-hex-hardcoded-backslash",
+      "verdict": "PARSER_BUG",
+      "repro": "MSH|^~$&| (escape '$'), OBX-5 = '$X414243$'. get() returns Buffer<41 42 43>. toHL7String() writes '\\X414243\\' with a hard-coded backslash, so a reparse gives the literal text '\\X414243\\'. set('OBX-5', Buffer.from('ABC')) also writes '\\X414243\\'. Same result with MSH|!@$%^| (matrix row oru-hex-multi.alt). Cause: hl7Escape's Buffer and TypedArray branches return '\\\\X'+hex+'\\\\' before delimitersOf(message) is used, and they also write lower-case hex.",
+      "spec_cite": "HL7 v2.5.1 Ch.2 \u00a72.7.1: the escape character is whatever MSH-2 specifies; \u00a72.7.5 hex data \\Xdddd\\. This also contradicts docs/encoding.md: \"The message's own delimiters are used\".",
+      "clinical_impact": "In a message with a non-default escape character, binary or hex-encoded content (e.g. an ED-type value) is forwarded as literal text and the data is lost.",
+      "existing": "None."
+     },
+     {
+      "id": "hex-CRLF-segment-split",
+      "verdict": "HARNESS_ARTIFACT",
+      "repro": "OBX-5 = 'line1\\X0D0A\\line2' reads as 'line1\\r\\nline2', and toHL7String() writes 'line1\\X000d\\<LF>line2'. The library's own HL7Message.parse() of that output keeps 5 segments and gives back 'line1\\r\\nline2' exactly. The 'invalid segment ID line2' in details.csv comes from the matrix oracle: per COMPARE.md S2, it reparses with CR, then falls back to a lenient LF split. Raw LF in data is documented (docs/encoding.md \"LF, tab: as it is, they end nothing in a message\") and allowed by R1 (CR is the only segment terminator). Not a library bug. The matrix should not score this as an S2 'unparseable'.",
+      "spec_cite": "HL7 v2.5.1 Ch.2 \u00a72.5.4 / Figure 2-1 (segment terminator is always CR).",
+      "clinical_impact": "None from the library. Receivers that wrongly treat LF as a segment terminator could split the segment, which is a separate interoperability matter.",
+      "existing": "n/a"
+     },
+     {
+      "id": "P-escape-v2.5.1-unknown",
+      "verdict": "VERSION_DEPENDENT",
+      "repro": "In a v2.5.1 message (4-character MSH-2), 'abcde\\P\\' reads as 'abcdeP'. \\P\\ is not defined before v2.8, so this is the general 'unknown sequence \u2192 drop escape characters' policy, which also turns \\Q\\ into Q. Class P (policy) in the matrix, not filed.",
+      "spec_cite": "HL7 v2.5.1 Ch.2 \u00a72.7.1 (no \\P\\ in the table); oracle/RULES.md R12 and the unknown-sequence policy axis.",
+      "clinical_impact": "Minor: an undefined sequence loses its escape characters.",
+      "existing": "n/a"
+     }
+    ],
+    "issue_title": "Escaping: \\P\\ reads as 'P'; a literal \\X..\\ value changes on round trip; Buffer hex ignores the message's escape character",
+    "issue_body": "Thanks for the quick fix in #97. Three further escape-handling cases change values with the documented API in `hl7v2` 2.3.6 (the latest version; main has no later changes to `hl7-escape.ts`).\n\n```js\nimport { HL7Message } from 'hl7v2'; // 2.3.6\nconst msg = (enc, ver, obx5) => [\n  `MSH|${enc}|LAB|ACME|EHR|HOSP|20261201083000||ORU^R01^ORU_R01|C1|P|${ver}`,\n  'PID|1||12345^^^HOSP^MR||Doe^John',\n  'OBR|1|ORD123|FIL456|24331-1^Lipid panel^LN|||20261201070000',\n  `OBX|1|ST|2571-8^Triglyceride^LN||${obx5}|mg/dL|<150|N|||F`,\n].join('\\r') + '\\r';\n\n// 1. \\P\\ with a declared truncation character (v2.8, MSH-2 = ^~\\&#)\nlet m = HL7Message.parse(msg('^~\\\\&#', '2.8', 'Lot 123\\\\P\\\\'));\nconsole.log(1, m.truncationCharacter, m.get('OBX-5'));\n\n// 2. literal text \\X41\\ (sent as \\E\\X41\\E\\): parse -> toHL7String -> parse\nm = HL7Message.parse(msg('^~\\\\&', '2.5.1', 'see note \\\\E\\\\X41\\\\E\\\\'));\nconst out = m.toHL7String();\nconsole.log(2, m.get('OBX-5'), '->', HL7Message.parse(out).get('OBX-5'));\n\n// 3. hex data with a non-default escape character (MSH-2 = ^~$&)\nm = HL7Message.parse(msg('^~$&', '2.5.1', '$X414243$'));\nconst out3 = m.toHL7String();\nconsole.log(3, m.get('OBX-5'), out3.split('\\r')[3], HL7Message.parse(out3).get('OBX-5'));\n```\n\nActual output:\n\n```\n1 # Lot 123P\n2 see note \\X41\\ -> see note A\n3 <Buffer 41 42 43> OBX|1|ST|2571-8^Triglyceride^LN||\\X414243\\|mg/dL|<150|N|||F \\X414243\\\n```\n\nExpected:\n\n1. `Lot 123#`. From v2.8, `\\P\\` stands for the truncation character declared as the fifth MSH-2 character (v2.8 Ch. 2 \u00a72.7.1 and \u00a72.7.2; v2.9 \u00a72.7.5; https://www.hl7.eu/HL7v2x/v28/std28/ch02.html). `hl7UnEscape` has no case for `P`, so it falls through to `return s` and the escape characters are dropped. The value written back is also `Lot 123P`. The same happens with any 5-character MSH-2, e.g. `MSH|!@$%^|` with `5$P$2` read as `5P2`.\n2. `see note \\X41\\` after the round trip. The reader correctly decodes `\\E\\X41\\E\\` to the text `\\X41\\`, but `hl7Escape` passes a well-formed `\\X..\\` through unescaped, so re-reading the library's own output gives `see note A` (a whole-value `\\X41\\` comes back as a `Buffer`). The sender rules escape the escape character as `\\E\\` (v2.5.1 Ch. 2 \u00a72.6.1.1, \u00a72.7.4). The pass-through may be intended for values given to `set()`, but a value the library decoded itself should come back unchanged.\n3. `$X414243$` in the output, and `ABC` when re-read. The `Buffer`/TypedArray branches of `hl7Escape` return `'\\\\X' + hex + '\\\\'` with a hard-coded backslash (and lower-case hex) instead of the message's escape character (v2.5.1 Ch. 2 \u00a72.7.1; docs/encoding.md: \"The message's own delimiters are used\"). `set('OBX-5', Buffer.from('ABC'))` on such a message writes `\\X414243\\` as well.\n\nClinical consequence: forwarded results and notes can change content without any error, e.g. a value ending in the truncation character (`Lot 123#`) becomes `Lot 123P`, and hex/binary content becomes literal text in messages that use a non-default escape character.\n\nFound with an independent cross-parser HL7 v2 conformance run (https://github.com/Frostbyrne/hl7v2-conformance); prepared by an AI system (Claude, Anthropic) and verified by running the snippet above."
+   }
+  ]
+ },
+ {
+  "key": "redox",
+  "targets": [
+   {
+    "repo": "RedoxEngine/redox-hl7-v2",
+    "maintained": "Yes, active again. The npm package is @redox-opensource/redox-hl7-v2 (the old name was @redoxengine/redox-hl7-v2, whose last release was 1.0.1). PRs #14 and #15 were merged on 2026-12-09 and 2026-12-10, and tags v2.0.1 and v2.0.2 exist, but npm's latest is still 2.0.0. Between 2.0.0 and v2.0.2 (= master) only metadata and docs changed, and lib/escape.js is byte-identical (md5 match), so the pinned and latest releases behave the same. Not archived. The runner header comment in runners/node/redox-hl7-v2.mjs links github.com/redox/redox-hl7-v2, which returns 404; the correct repo is github.com/RedoxEngine/redox-hl7-v2.",
+    "ai_policy": ".github/CONTRIBUTING.md has no AI clause. It asks for fork + PR with unit tests in test/, and for feature requests in the issue tracker after searching closed issues. No AGENTS.md or CLAUDE.md. The maintainer's own release PR #15 ends with 'Generated with Claude Code', so AI-assisted issues are not banned. Disclose AI preparation in the issue.",
+    "action": "new_issue",
+    "findings": [
+     {
+      "id": "redox-1-sequential-unescape",
+      "verdict": "PARSER_BUG",
+      "repro": "Ran a standalone script with new Parser().parse() on 2.0.0 (latest on npm; master has the same lib). ORU^R01, OBX-5 (ST) on the wire = 'see \\E\\F\\E\\ note' (the encoding of the text '\\F\\'). Parsed: 'see \\E|E\\ note'. Expected: 'see \\F\\ note'. Cause: escape.unEscapeString does chained split/join replacements, decoding \\F\\ \\S\\ \\R\\ \\T\\ first and \\E\\ last, so the \\F\\ inside \\E\\F\\E\\ gets decoded. The same happens for x\\E\\T\\E\\y -> x\\E&E\\y (harness case oru-lit-ETE). Re-encoding then writes 'see \\E\\E\\F\\E\\E\\ note', so the corruption carries forward.",
+      "spec_cite": "HL7 v2.5.1 \u00a72.7.1: an escape sequence ends at the next escape character, and no escape sequence may contain a nested one. https://www.hl7.eu/HL7v2x/v251/std251/ch02.html (same in v2.9 \u00a72.7.1)",
+      "clinical_impact": "A received value that contains a backslash-delimited code can be silently changed, for example a literal pipe or ampersand appearing in report text.",
+      "existing": "None. Issues #4, #5, #9, #10, #12 and PRs #1, #2, #3, #11, #13, #14, #15 are about publishing, license, groups and the generator maxOccurs; none is about escapes."
+     },
+     {
+      "id": "redox-2-hardcoded-backslash-escape",
+      "verdict": "PARSER_BUG",
+      "repro": "The parser reads MSH-2 (delimiters.escape) but escape.js hard-codes '\\\\F\\\\' etc. Test with MSH-2 '^~$&': wire 'ratio 3$F$4' parses as 'ratio 3$F$4' when it should be 'ratio 3|4'. Wire 'ratio 3\\F\\4' (literal text, because '\\' is ordinary in this message) parses as 'ratio 3|4' when it should stay 'ratio 3\\F\\4'. The generator always writes MSH-2 as ^~\\&, so the parse->write round trip turns the original pipe into the literal text '$F$'. Harness: 15 raw-escaped alt cases, oru-alt-backslash-F.alt wrong, about 28 S2 alt round-trip diffs.",
+      "spec_cite": "HL7 v2.5.1 \u00a72.7.1: the escape character is the one given in the MSH-2 escape-character component. \u00a72.15.9.2 and \u00a72.5.4: the MSH-2 delimiters are used throughout the message. https://www.hl7.eu/HL7v2x/v251/std251/ch02.html",
+      "clinical_impact": "In feeds that use a non-default escape character, escaped delimiters in results are not decoded, and literal backslash text is wrongly decoded into delimiters.",
+      "existing": "None"
+     },
+     {
+      "id": "redox-3-roundtrip-unknown-escapes",
+      "verdict": "PARSER_BUG",
+      "repro": "Test with standard delimiters. OBX-2 FT, OBX-5 wire 'Line one\\.br\\Line two\\X0D0A\\end'. The parser keeps it verbatim, which is allowed (the receiver's choice). But Generator.write re-encodes it as 'Line one\\E\\.br\\E\\Line two\\E\\X0D0A\\E\\end': escapeString turns every backslash into \\E\\, so the formatting and hex escape sequences become literal text after a parse->write round trip. This is the harness's escape-hex S2 diffs (15) plus escape-formatting.",
+      "spec_cite": "HL7 v2.5.1 \u00a72.7.6 (formatted text commands such as \\.br\\), \u00a72.7.5 (\\Xdddd\\ hex data), \u00a72.7.1. https://www.hl7.eu/HL7v2x/v251/std251/ch02.html",
+      "clinical_impact": "Line breaks and other formatting in FT narrative lab and radiology reports turn into visible '\\.br\\' text after the message passes through parse and generate.",
+      "existing": "None"
+     },
+     {
+      "id": "redox-4-P-escape",
+      "verdict": "VERSION_DEPENDENT",
+      "repro": "\\P\\ is not decoded, and a fifth MSH-2 character (# truncation) is not recognised. Harness: 12 raw-escaped:P-escape, 1 wrong:P-escape, and the std5 S2 diffs.",
+      "spec_cite": "\\P\\ is defined from v2.7/v2.8 (\u00a72.7.1 table, first tabulated in v2.8). The library's schema and README examples target v2.3-era structures and make no v2.7+ claim.",
+      "clinical_impact": "Only for v2.7+ feeds that use a truncation character."
+     },
+     {
+      "id": "redox-5-zsegments",
+      "verdict": "BY_DESIGN",
+      "repro": "Z-segments are dropped (8 S1 missing, 8 S2 diffs, 3 P).",
+      "spec_cite": "v2.5.1 \u00a72.5.2 (Z-segments are locally defined). The README says segments outside the message schema need a custom schema and gives custom_schema_examples/AddZSegment.md.",
+      "clinical_impact": "Documented; users must supply a custom schema."
+     },
+     {
+      "id": "redox-6-subcomp-in-primitive-component",
+      "verdict": "SPEC_SILENT",
+      "repro": "oru-esc-in-subcomp: OBX-3 CE.1 (ST per schema) wire 'A\\T\\B&C' returns 'A&B&C'. The library does not split ST components on '&' and decodes \\T\\ into the same character, so the escaped and the unescaped & can no longer be told apart. The input puts a subcomponent separator inside a primitive component, which is an unusual edge case. Not included in the issue.",
+      "spec_cite": "v2.5.1 \u00a72.6.2: ignore unexpected subcomponents. Arguably a minor deviation.",
+      "clinical_impact": "Low; malformed-ish input."
+     },
+     {
+      "id": "redox-7-accepts-duplicate-delimiters",
+      "verdict": "BY_DESIGN",
+      "repro": "8 S4 invalid messages (e.g. invalid-msh2-dup) accepted without error.",
+      "spec_cite": "v2.5.1 \u00a72.15.9.2 / \u00a72.5.4",
+      "clinical_impact": "Lenient-parser behaviour, not data corruption; not a lead."
+     }
+    ],
+    "issue_title": "Escape sequences: \\E\\F\\E\\ decoded as \\E|E\\, non-default escape character ignored, \\.br\\ / \\X..\\ re-encoded as literal text",
+    "issue_body": "Version: @redox-opensource/redox-hl7-v2 2.0.0 (latest on npm). `lib/escape.js` is unchanged on master / v2.0.2.\n\nThree related problems in `lib/escape.js`:\n\n1. `unEscapeString` applies fixed `split/join` replacements one after another, so it decodes escape sequences nested inside other escapes. `\\E\\F\\E\\` (the correct encoding of the text `\\F\\`) parses as `\\E|E\\`.\n2. The escape sequences are hard-coded with a backslash. The parser reads the escape character from MSH-2, but with `MSH|^~$&|` the sequence `$F$` is not decoded, while a literal `\\F\\` (ordinary text in that message) is decoded to `|`.\n3. The parser keeps formatting and hex escapes such as `\\.br\\` and `\\X0D0A\\` verbatim, which is fine. But `Generator.write` then escapes their backslashes, so after a parse -> write round trip they become literal text.\n\n```js\n// npm i @redox-opensource/redox-hl7-v2@2.0.0\nconst { Parser, Generator } = require('@redox-opensource/redox-hl7-v2');\nconst msg = (msh2, type, obx5) => [\n  `MSH|${msh2}|LAB|HOSP|EHR|HOSP|20261210120000||ORU^R01|MSG001|P|2.5.1`,\n  'PID|1||12345^^^HOSP^MR||DOE^JANE||19800101|F',\n  'OBR|1|ORD1|FIL1|57021-8^CBC^LN|||20261210110000',\n  `OBX|1|${type}|11502-2^Lab report^LN||${obx5}||||||F`,\n].join('\\r');\nconst obx5 = (j) => j.PATIENT_RESULT[0].ORDER_OBSERVATION[0].OBSERVATION[0].OBX['5'][0];\nconst cases = [\n  ['1 std, wire \\\\E\\\\F\\\\E\\\\ (text \"\\\\F\\\\\")', '^~\\\\&', 'ST', 'see \\\\E\\\\F\\\\E\\\\ note'],\n  ['2 escape char $, wire 3$F$4 (text \"3|4\")', '^~$&', 'ST', 'ratio 3$F$4'],\n  ['3 escape char $, wire 3\\\\F\\\\4 (literal text)', '^~$&', 'ST', 'ratio 3\\\\F\\\\4'],\n  ['4 std FT, wire \\\\.br\\\\ and \\\\X0D0A\\\\', '^~\\\\&', 'FT', 'Line one\\\\.br\\\\Line two\\\\X0D0A\\\\end'],\n];\nfor (const [label, msh2, type, v] of cases) {\n  const j = new Parser().parse(msg(msh2, type, v));\n  const out = new Generator().write(j);\n  console.log(label);\n  console.log('  parsed   :', JSON.stringify(obx5(j)));\n  console.log('  re-encoded OBX-5:', JSON.stringify(out.split('\\r').find((s) => s.startsWith('OBX')).split('|')[5]));\n}\n```\n\nActual output:\n\n```\n1 std, wire \\E\\F\\E\\ (text \"\\F\\\")\n  parsed   : \"see \\\\E|E\\\\ note\"\n  re-encoded OBX-5: \"see \\\\E\\\\E\\\\F\\\\E\\\\E\\\\ note\"\n2 escape char $, wire 3$F$4 (text \"3|4\")\n  parsed   : \"ratio 3$F$4\"\n  re-encoded OBX-5: \"ratio 3$F$4\"\n3 escape char $, wire 3\\F\\4 (literal text)\n  parsed   : \"ratio 3|4\"\n  re-encoded OBX-5: \"ratio 3\\\\F\\\\4\"\n4 std FT, wire \\.br\\ and \\X0D0A\\\n  parsed   : \"Line one\\\\.br\\\\Line two\\\\X0D0A\\\\end\"\n  re-encoded OBX-5: \"Line one\\\\E\\\\.br\\\\E\\\\Line two\\\\E\\\\X0D0A\\\\E\\\\end\"\n```\n\nExpected:\n\n1. parsed `see \\F\\ note`.\n2. parsed `ratio 3|4`. The generator always writes `MSH|^~\\&|`, so re-encoding should produce `ratio 3\\F\\4`; today the original pipe becomes the literal text `$F$`.\n3. parsed `ratio 3\\F\\4`, because `\\` is not the escape character in this message.\n4. re-encoded unchanged as `Line one\\.br\\Line two\\X0D0A\\end`.\n\nSpec (HL7 v2.5.1 Chapter 2, https://www.hl7.eu/HL7v2x/v251/std251/ch02.html):\n\n- \u00a72.7.1: an escape sequence is the escape character *given in MSH-2*, an escape code and data, ended by the next escape character, and no escape sequence may contain a nested escape sequence.\n- \u00a72.15.9.2 / \u00a72.5.4: the MSH-2 delimiters apply throughout the message.\n- \u00a72.7.5 (`\\Xdddd\\`) and \u00a72.7.6 (formatted text such as `\\.br\\`) define escape sequences that a writer must not turn into literal text.\n\nA single left-to-right scan for the message's escape character would fix (1) and (2). It would decode `F/S/T/R/E` to the message's delimiters and pass any other sequence through unchanged, and the generator would then need to leave those sequences unescaped, which would fix (3).\n\nClinical consequence: values can be silently changed on parse. With a non-default escape character, escaped delimiters in results are not decoded. After parse -> generate, line breaks in FT lab and radiology narratives show up as literal `\\.br\\` text.\n\nFound with an independent cross-parser HL7 v2 conformance run (https://github.com/Frostbyrne/hl7v2-conformance); prepared by an AI system (Claude, Anthropic) and verified by running the snippet above."
+   }
+  ]
+ },
+ {
+  "key": "hl7parser",
+  "targets": [
+   {
+    "repo": "hamaluik/hl7-parser",
+    "ai_policy": "No AI-contribution policy stated: the repo has no CONTRIBUTING file and no .github templates, and the README says nothing about AI (checked the clone at v0.3.0/HEAD). So a disclosed AI-prepared issue is allowed.",
+    "maintained": "Quiet but not archived. Latest release is 0.3.0 (crates.io, 2025-02-24), which is also the last commit, and main equals v0.3.0. The only issue, #1 (feature request, 2024-08), is still open with 0 comments. There are no PRs. Downloads are about 22k total and 4.4k recent. Filing is reasonable, but a reply is uncertain.",
+    "action": "new_issue",
+    "findings": [
+     {
+      "id": "bare-segment-truncates-message",
+      "verdict": "PARSER_BUG",
+      "repro": "hl7-parser 0.3.0 (pinned = latest), standalone cargo project. Message::parse(\"MSH|^~\\\\&|LAB|ACME|EHR|HOSP|20261201083000||ORU^R01^ORU_R01|F2|P|2.5.1\\rPID|1||12345^^^HOSP^MR||Doe^John\\rOBR|1|ORD123|FIL456|24331-1^Lipid panel^LN\\rNTE\\rOBX|1|NM|2093-3^Cholesterol^LN||195|mg/dL|<200|N|||F\\rOBX|2|NM|2571-8^Triglyceride^LN||620|mg/dL|<150|HH|||F\\r\") returns Ok. segments() = [MSH, PID, OBR], with 0 OBX. Cause: parse_segment requires a field separator after the 3-char ID, separated_list0 stops at the failed segment, and Message::parse does not check that the whole input was consumed. Matrix: adt-bare-segment.std, 7 vs 5 segments.",
+      "spec_cite": "HL7 v2.5.1 \u00a72.5.2 (segment = 3-char Segment ID). \u00a72.6.1.1 sender pseudocode ('break if last (populated field)') means a segment with no populated fields is sent as just its ID. https://www.hl7.eu/HL7v2x/v251/std251/ch02.html",
+      "clinical_impact": "Every result after an empty NTE/Z-segment is silently dropped (the critical triglyceride 620 HH disappears), and the parse still reports success.",
+      "existing": "none (only issue #1, MLLP feature request)"
+     },
+     {
+      "id": "builder-from-message-double-escapes",
+      "verdict": "PARSER_BUG",
+      "repro": "Parse an ORU with OBX-5 = 'A\\T\\B Labs'. field(5).display(&separators) gives 'A&B Labs' (correct). MessageBuilder::from(&msg).to_string() writes OBX-5 as 'A\\E\\T\\E\\B Labs', and re-parsing plus display then gives the literal 'A\\T\\B Labs'. Cause: the From<&Field>/<&Repeat>/<&Component> impls store raw_value() (already escaped), and FieldBuilderDisplay/ComponentBuilderDisplay call separators.encode() on it again. The library's own builder test can_roundtrip_messages asserts that the round trip is identity, but its fixture has no escape sequences.",
+      "spec_cite": "HL7 v2.5.1 \u00a72.7.1 and \u00a72.7.4 (\\T\\, \\E\\ etc. are escape sequences that stand for the delimiter). \u00a72.6.1.1 sender pseudocode escapes the data value once. https://www.hl7.eu/HL7v2x/v251/std251/ch02.html",
+      "clinical_impact": "Any message read and re-sent through the builder changes meaning: every escaped delimiter in results, names, or addresses reaches the receiver as literal backslash text, and each further hop adds another layer of escaping.",
+      "existing": "none"
+     },
+     {
+      "id": "msh2-fixed-5-chars",
+      "verdict": "PARSER_BUG",
+      "repro": "Message::parse(\"MSH|^~\\\\&#|LAB|ACME|EHR|HOSP|20261201083000||ORU^R01^ORU_R01|F2|P|2.8\\r...\") returns Ok with MSH-2='^~\\\\&', MSH-3='#', MSH-9='', MSH-10='ORU^R01^ORU_R01', MSH-12='P', and query(\"MSH.9\")=''. Cause: the separators() parser takes exactly 5 chars after 'MSH' (field separator + 4), so the 5th encoding character becomes a field. The same fixed width breaks valid v2.5.1 messages that use a 2- or 3-char MSH-2 (matrix adt-min2: MSH-3 'L'; adt-min3: MSH-3/9/10/12 empty). Data inside the fields is not affected by the \\P\\ decoding question. The library states no HL7 version limit.",
+      "spec_cite": "HL7 v2.7+ MSH-2 contains five characters, the fifth being the truncation character (v2.9 \u00a72.14.9.2, v2.7 Figure 2-1; https://www.hl7.eu/HL7v2x/v27/std27/ch02.html). v2.5.1 Figure 2-1 allows omitting the escape and subcomponent characters (https://www.hl7.eu/HL7v2x/v251/std251/ch02.html).",
+      "clinical_impact": "In any v2.7+ message, every MSH field shifts by one, so message type, control ID, and version are read wrongly, and routing or ACK logic works on the wrong values with no error.",
+      "existing": "none"
+     }
+    ],
+    "issue_title": "Silent data loss/corruption: bare segment truncates the message; MessageBuilder::from(&msg) double-escapes; 5-char MSH-2 shifts MSH fields",
+    "issue_body": "Three problems in hl7-parser 0.3.0 (the latest on crates.io; `main` is the same code). Each one returns `Ok` but gives wrong data. Each was reproduced with the snippet below, which uses only the documented API.\n\n```toml\n[dependencies]\nhl7-parser = \"=0.3.0\"\n```\n\n```rust\nuse hl7_parser::{builder::MessageBuilder, Message};\n\nfn main() {\n    // 1. A segment with no fields (\"NTE\") ends parsing; later segments are dropped\n    let oru = \"MSH|^~\\\\&|LAB|ACME|EHR|HOSP|20261201083000||ORU^R01^ORU_R01|F2|P|2.5.1\\r\\\nPID|1||12345^^^HOSP^MR||Doe^John\\r\\\nOBR|1|ORD123|FIL456|24331-1^Lipid panel^LN\\r\\\nNTE\\r\\\nOBX|1|NM|2093-3^Cholesterol^LN||195|mg/dL|<200|N|||F\\r\\\nOBX|2|NM|2571-8^Triglyceride^LN||620|mg/dL|<150|HH|||F\\r\";\n    let m = Message::parse(oru).unwrap();\n    println!(\"{:?}\", m.segments().map(|s| s.name).collect::<Vec<_>>());\n\n    // 2. MessageBuilder::from(&msg) escapes values that are already escaped\n    let oru2 = \"MSH|^~\\\\&|LAB|ACME|EHR|HOSP|20261201083000||ORU^R01^ORU_R01|F2|P|2.5.1\\r\\\nOBX|1|ST|PERF^Performing lab^L||A\\\\T\\\\B Labs||||||F\\r\";\n    let m2 = Message::parse(oru2).unwrap();\n    println!(\"{}\", m2.segment(\"OBX\").unwrap().field(5).unwrap().display(&m2.separators));\n    let rt = MessageBuilder::from(&m2).to_string();\n    println!(\"{:?}\", rt.split('\\r').find(|s| s.starts_with(\"OBX\")).unwrap());\n\n    // 3. MSH-2 with five encoding characters (v2.7+ truncation character)\n    let oru5 = \"MSH|^~\\\\&#|LAB|ACME|EHR|HOSP|20261201083000||ORU^R01^ORU_R01|F2|P|2.8\\rPID|1||12345^^^HOSP^MR||Doe^John\\r\";\n    let m5 = Message::parse(oru5).unwrap();\n    let msh = m5.segment(\"MSH\").unwrap();\n    for i in [3, 9, 10, 12] {\n        println!(\"MSH-{i} = {:?}\", msh.field(i).unwrap().raw_value());\n    }\n}\n```\n\n### 1. A segment that has only its ID cuts off the rest of the message\n\n**Expected:** 6 segments (MSH, PID, OBR, NTE, OBX, OBX), or an error.\n**Actual:** `[\"MSH\", \"PID\", \"OBR\"]` and `Ok`. Both OBX segments are gone.\n\n`parse_segment` requires a field separator after the segment ID. `separated_list0` stops at the first segment that fails. `Message::parse` does not check that all input was consumed, so the rest is dropped silently. HL7 v2.5.1 \u00a72.5.2 and the \u00a72.6.1.1 sender rules (\"break if last (populated field)\") mean that a segment with no populated fields is sent as just its 3-character ID (https://www.hl7.eu/HL7v2x/v251/std251/ch02.html).\n\n### 2. `MessageBuilder::from(&message)` double-escapes\n\n**Expected:** OBX-5 is written back as `A\\T\\B Labs`. `display()` correctly decodes the parsed value to `A&B Labs`.\n**Actual:** `OBX|1|ST|PERF^Performing lab^L||A\\E\\T\\E\\B Labs||||||F`. Re-parsing that and calling `display()` gives the literal `A\\T\\B Labs`.\n\nThe `From<&Field>`, `From<&Repeat>` and `From<&Component>` impls store `raw_value()`, which is still escaped. `FieldBuilderDisplay` and `ComponentBuilderDisplay` then run `separators.encode()` on it again. The existing `can_roundtrip_messages` test does not catch this because its fixture has no escape sequences. Spec: v2.5.1 \u00a72.7.1 and \u00a72.7.4 (escape sequences), \u00a72.6.1.1 (data is escaped once).\n\n### 3. A 5-character MSH-2 shifts every later MSH field\n\n**Expected:** MSH-3 = `LAB`, MSH-9 = `ORU^R01^ORU_R01`, MSH-10 = `F2`, MSH-12 = `2.8`.\n**Actual:** MSH-3 = `\"#\"`, MSH-9 = `\"\"`, MSH-10 = `\"ORU^R01^ORU_R01\"`, MSH-12 = `\"P\"`. `query(\"MSH.9\")` is also empty.\n\nThe separator parser in `src/parser/msh.rs` always takes exactly 5 characters after `MSH`. From v2.7, MSH-2 has five characters, the fifth being the truncation character, with `^~\\&#` recommended (v2.7 Ch. 2 Figure 2-1, https://www.hl7.eu/HL7v2x/v27/std27/ch02.html). The same fixed width also misreads v2.5.1 messages that leave out the escape and/or subcomponent character (MSH-2 of 2 or 3 characters, which v2.5.1 Figure 2-1 allows).\n\n**Clinical consequence:** results after an empty NTE are lost without an error, an integration that re-sends through the builder changes every escaped value, and in v2.7+ messages the message type, control ID and version are read from the wrong fields.\n\nFound with an independent cross-parser HL7 v2 conformance run (https://github.com/Frostbyrne/hl7v2-conformance); prepared by an AI system (Claude, Anthropic) and verified by running the snippet above."
+   }
+  ]
+ },
+ {
+  "key": "rusthl7",
+  "targets": [
+   {
+    "repo": "wokket/rust-hl7",
+    "maintained": "Not archived, but effectively dormant. The README calls it 'Learning rust by playing with a HL7 parser. Use for real at your own risk!' The last push was 2025-07-28 (readme and clippy changes). The last crates.io release is 0.5.0 (2021-09-08). master at 0e17cfa is unreleased and has the same escape_sequence.rs logic.",
+    "ai_policy": "None found. The repo has no CONTRIBUTING file and no AI or LLM wording in README, CHANGELOG or .github. Not banned, so the issue discloses that it was prepared by an AI.",
+    "action": "new_issue",
+    "findings": [
+     {
+      "id": "RH7-1 unknown-escape fallback slice off by one",
+      "verdict": "PARSER_BUG",
+      "repro": "With rust-hl7 0.5.0 (crates.io) and master 0e17cfa: Message::try_from(ORU^R01); EscapeSequence::new(m.get_separators()).decode(m.query(\"OBX.F5\")). OBX-5 `Specimen hemolyzed.\\.br\\Repeat requested.` decodes to `Specimen hemolyzed..\\.brRepeat requested.`: the character before the escape is doubled and the closing escape character is dropped. The cause is escape_sequence.rs:170, `input[start_index - 1..end_index]`, which should be `input[start_index..=end_index]`. The library's own comment and docs say unknown sequences are left in the string unchanged. Every sequence that reaches this fallback is affected: formatting commands (.br .sp .in .ti .ce), \\C..\\, \\M..\\, \\P\\, lowercase \\x..\\ and the empty \\\\. This explains all 'wrong' and 'wrong:P-escape' S1 rows in details.csv, e.g. f\\P\\g -> ff\\Pg and a\\\\b -> aa\\b.",
+      "spec_cite": "HL7 v2.5.1 Ch.2 \u00a72.7.1 (escape sequence = escape char, code, data, escape char) and \u00a72.7.6 (FT formatting commands); v2.9 \u00a72.7.1/\u00a72.7.7. https://www.hl7.eu/HL7v2x/v251/std251/ch02.html",
+      "clinical_impact": "Narrative lab or radiology text (FT/TX) is silently changed: characters are duplicated and line-break markup is corrupted.",
+      "existing": "No duplicate. #22 (closed, the feature request) and PR #28 (merged, added the decoder) do not cover it."
+     },
+     {
+      "id": "RH7-2 panic when an unknown escape sequence is at position 0",
+      "verdict": "PARSER_BUG",
+      "repro": "Same API. OBX-5 `\\.br\\Repeat requested.` gives 'attempt to subtract with overflow' at escape_sequence.rs:170 in debug builds and 'start byte index 18446744073709551615 is out of bounds' in release builds. The same panic happens for the corpus cases \\C2842\\ASCII, \\x41\\ and the HL7 Fig 2-3 formatted text (oru-fmt-fig23), which are the accessor-error/panic rows. The root cause is the same line as RH7-1.",
+      "spec_cite": "HL7 v2.5.1 Ch.2 \u00a72.7.6 / v2.9 \u00a72.7.7 (formatting commands are valid in FT)",
+      "clinical_impact": "A valid report whose text starts with a formatting command panics the consumer, so the result can be dropped.",
+      "existing": "No duplicate."
+     },
+     {
+      "id": "RH7-3 escape character used as an unescaped regex pattern",
+      "verdict": "PARSER_BUG",
+      "repro": "EscapeSequence::new builds the pattern with Regex::new(String::from(escape_char)) and only special-cases '\\'. With MSH-2 `^~$&`, '$' is the end-of-string anchor, so decode returns its input unchanged: `Ref 180 $F$ 200 $T$ fasting` stays raw instead of `Ref 180 | 200 & fasting`. This explains all 18 'raw-escaped' S1 rows for the alt delimiter set (MSH|!@$%^). With escape char '.', decode panics even on `5.2 mmol/L`, because '.' matches every character and the slice fallback panics. With escape char '+', EscapeSequence::new panics: unwrap() on a regex syntax error (escape_sequence.rs:58). Reproduced on 0.5.0 and on master. The fix is regex::escape.",
+      "spec_cite": "HL7 v2.5.1 Ch.2 \u00a72.5.4 / \u00a72.15.9.2 (delimiters come from MSH-2 per message; ^~\\& are recommended values) and \u00a72.7.1 (the escape character is whatever MSH-2 specifies). https://www.hl7.eu/HL7v2x/v251/std251/ch02.html",
+      "clinical_impact": "With a non-backslash escape character, escaped delimiters in results (for example a |90-200| reference range) are never decoded and are shown as raw $F$ text. Some escape characters crash the decoder.",
+      "existing": "No duplicate."
+     },
+     {
+      "id": "RH7-4 \\P\\ truncation escape not decoded",
+      "verdict": "VERSION_DEPENDENT",
+      "repro": "`Lot \\P\\42` decodes to `Lot  \\P42`. The library does not claim v2.7+ support, so the missing decoding of \\P\\ is version-dependent. The garbling itself is RH7-1.",
+      "spec_cite": "v2.8/v2.9 Ch.2 \u00a72.7.1 (\\P\\ first tabulated in v2.8)",
+      "clinical_impact": "Covered by RH7-1."
+     },
+     {
+      "id": "RH7-5 \\X..\\ with odd or invalid hex panics through expect()",
+      "verdict": "SPEC_SILENT",
+      "repro": "From the source, hex::decode(...).expect(\"Unable to parse X-value into valid hex\") panics on `\\X414\\`. This is the policy case oru-hex-odd (malformed input). The spec does not define these inputs, so it is listed only as a side note on robustness.",
+      "spec_cite": "v2.5.1 \u00a72.7.5 (pairs of hex digits)",
+      "clinical_impact": "Malformed hex crashes the consumer instead of being kept as text."
+     }
+    ],
+    "issue_title": "EscapeSequence::decode garbles unknown escape sequences (\\.br\\), panics at position 0, and ignores non-backslash escape characters like '$'",
+    "issue_body": "Hi, this reproduces on rust-hl7 0.5.0 (crates.io) and on current master (0e17cfa). It uses only the documented API: `Message::try_from`, `query`, `get_separators` and `EscapeSequence::new(..).decode(..)`.\n\n```rust\nuse std::convert::TryFrom;\nuse rusthl7::message::Message;            // master: rusthl7::Message\nuse rusthl7::escape_sequence::EscapeSequence; // master: rusthl7::EscapeSequence\n\nfn dec(msg: &str) -> String {\n    let m = Message::try_from(msg).unwrap();\n    EscapeSequence::new(m.get_separators()).decode(m.query(\"OBX.F5\")).to_string()\n}\n\nfn main() {\n    let hdr = \"MSH|^~\\\\&|LAB|HOSP|EHR|HOSP|20261210083000||ORU^R01|MSG0001|P|2.5.1\\rPID|1||12345^^^HOSP^MR||DOE^JANE\\rOBR|1||LAB1|24323-8^Comprehensive metabolic panel^LN\\r\";\n    // 1. formatting command in FT text\n    println!(\"{:?}\", dec(&format!(\"{hdr}OBX|1|FT|11502-2^Lab report^LN||Specimen hemolyzed.\\\\.br\\\\Repeat requested.||||||F\\r\")));\n    // 2. '$' as the escape character (MSH-2 = ^~$&)\n    println!(\"{:?}\", dec(\"MSH|^~$&|LAB|HOSP|EHR|HOSP|20261210083000||ORU^R01|MSG0002|P|2.5.1\\rOBX|1|ST|2093-3^Cholesterol^LN||Ref 180 $F$ 200 $T$ fasting||||||F\\r\"));\n    // 3. formatting command at the start of the value\n    println!(\"{:?}\", dec(&format!(\"{hdr}OBX|1|FT|11502-2^Lab report^LN||\\\\.br\\\\Repeat requested.||||||F\\r\")));\n}\n```\n\n| # | OBX-5 raw | expected | actual (0.5.0 and master) |\n|---|---|---|---|\n| 1 | `Specimen hemolyzed.\\.br\\Repeat requested.` | unchanged (the docs say unknown or unhandled sequences are left in the string) | `Specimen hemolyzed..\\.brRepeat requested.` |\n| 2 | `Ref 180 $F$ 200 $T$ fasting` (escape char `$`) | `Ref 180 \\| 200 & fasting` | `Ref 180 $F$ 200 $T$ fasting` (nothing decoded) |\n| 3 | `\\.br\\Repeat requested.` | unchanged | panic: `attempt to subtract with overflow` at escape_sequence.rs:170 (debug); `start byte index 18446744073709551615 is out of bounds` (release) |\n\nCauses (both in `src/escape_sequence.rs`):\n\n1. The fallback for unknown sequences copies `input[start_index - 1..end_index]`. That range takes one character before the opening escape and leaves out the closing escape. It should be `input[start_index..=end_index]`. When the sequence starts at index 0 the subtraction underflows, which is case 3. Everything that reaches this branch is affected: `\\.br\\`/`\\.sp\\`/`\\.in..\\` (FT formatting), `\\Cxxyy\\`, `\\Mxxyyzz\\`, `\\P\\`, and the empty `\\\\` (`a\\\\b` -> `aa\\b`).\n2. `EscapeSequence::new` passes the escape character to `Regex::new` without escaping it. Only `\\` is special-cased. `$` becomes an end-of-string anchor, so nothing is decoded (case 2). `.` matches every character, so decoding `5.2 mmol/L` panics through cause 1. `+` makes `new()` panic on the `unwrap()` of a regex syntax error. `regex::escape(&delims.escape_char.to_string())` would fix all three.\n\n(Smaller point: `\\X414\\`, an odd number of hex digits, panics through `hex::decode(..).expect(..)` instead of being kept as text.)\n\nSpec: HL7 v2.5.1 Chapter 2 \u00a72.7.1 defines an escape sequence as the escape character, an escape code, optional data and a closing escape character. The escape character is whatever MSH-2 declares (\u00a72.5.4, \u00a72.15.9.2; `^~\\&` are only the recommended values). \u00a72.7.6 defines the FT formatting commands such as `\\.br\\`. See https://www.hl7.eu/HL7v2x/v251/std251/ch02.html (same rules in v2.9 \u00a72.7.1/\u00a72.7.7).\n\nClinical consequence: narrative lab or radiology text is silently altered or crashes the consumer, and with a non-backslash escape character, escaped delimiters in results such as reference ranges are shown as raw `$F$` text.\n\nFound with an independent cross-parser HL7 v2 conformance run (https://github.com/Frostbyrne/hl7v2-conformance); prepared by an AI system (Claude, Anthropic) and verified by running the snippet above."
+   }
+  ]
+ },
+ {
+  "key": "jslegacy",
+  "targets": [
+   {
+    "repo": "hitgeek/simple-hl7",
+    "ai_policy": "No AI-contribution policy found: there is no CONTRIBUTING file and no AI text in the README or .github (only workflows). Disclosure goes in the closing line.",
+    "maintained": "Low activity, not archived. Last commit 2024-06-07 (4.0.1 'next'; 3.3.0 'latest' published 2024-06-13). The maintainer (hitgeek) commented on issues in Oct-Nov 2024 and on #104 in Mar 2025. The last push was 2025-02. Parser PRs #78 and #102 are still open and unmerged.",
+    "action": "new_issue",
+    "findings": [
+     {
+      "id": "simple-hl7-fixed-delimiters",
+      "verdict": "PARSER_BUG",
+      "repro": "With new hl7.Parser().parse(msg), I parsed an ORU^R01 that has MSH|!@$%| (component '!', repetition '@', escape '$', subcomponent '%'). In both 3.3.0 and 4.0.1: header.getComponent(7,1) returns 'ORU!R01!ORU_R01' (expected 'ORU') and getComponent(7,2) returns '' (expected 'R01'). PID getComponent(5,1) returns 'Doe!John', OBX getComponent(3,1) returns '2345-7!Glucose!LN', and OBX getComponent(6,1) returns 'mg/dL!mg/dL!UCUM'. A literal '^' in OBX-5 ('Repeat sample A^B tested', which is valid data under these delimiters) is split, so getComponent(5,1) returns 'Repeat sample A'. m.toString() writes MSH-2 back as '^~\\&' but leaves the body in '!' delimiters, so the message it re-emits means something different. With field separator '*' (MSH*^~\\&*...), no segment is found: getSegment('OBX') returns undefined, the segment names come back as whole lines, and MSH-9 is ''. Source (lib/hl7/parser.js, same in 3.3.0 and 4.0.1): this.delimiters is hard-coded to | ^ & \\ ~, and only segmentSeperator can be set. The standard |^~\\& message parses correctly, so this is not a harness artifact. The README documents no delimiter option or limitation.",
+      "spec_cite": "HL7 v2.5.1 Chapter 2 \u00a72.5.4 (delimiters are defined in MSH; receivers parse with them) and \u00a72.15.9.1 / \u00a72.15.9.2 (MSH-1 field separator, MSH-2 encoding characters used throughout the message); https://www.hl7.eu/HL7v2x/v251/std251/ch02.html",
+      "clinical_impact": "For a sender using non-default encoding characters, the coded test identifier, units and patient name come back as unsplit strings, text results are split at a literal '^', and a forwarded message changes meaning. All of this is silent, with no error.",
+      "existing": "No duplicate. #101 and PR #102 are about getComponent subcomponent truncation, #77 and PR #78 about repetitions, and #72 and #76 about the segmentSeperator spelling. I searched delimiter, separator, MSH-2, 'encoding characters' and custom."
+     },
+     {
+      "id": "simple-hl7-escape-not-decoded",
+      "verdict": "BY_DESIGN",
+      "repro": "Escaped values such as A\\T\\B come back as raw ER7 text. The library has no unescape API. Already marked by-design in SUMMARY.md, so it is not filed.",
+      "spec_cite": "v2.5.1 \u00a72.7.1"
+     }
+    ],
+    "issue_title": "Parser ignores the delimiters declared in MSH-1/MSH-2 (always splits on |^~\\&)",
+    "issue_body": "`Parser.parse()` always splits on `|`, `^`, `~`, `&` (hard-coded in `lib/hl7/parser.js`, in both 3.3.0 and 4.0.1). It does not read the field separator and encoding characters the message declares in MSH-1/MSH-2. If a message uses other encoding characters, values are mis-split with no error, and `toString()` rewrites MSH-2 to `^~\\&`.\n\n**Repro** (simple-hl7 3.3.0; 4.0.1 gives the same output)\n\n```js\nconst hl7 = require('simple-hl7');\n// ORU^R01 using encoding characters !@$% (component, repetition, escape, subcomponent)\nconst msg = [\n  'MSH|!@$%|LAB|ACME|EHR|HOSP|20261201083000||ORU!R01!ORU_R01|C1|P|2.5.1',\n  'PID|1||12345!!!HOSP!MR||Doe!John||19700101|M',\n  'OBX|1|NM|2345-7!Glucose!LN||182|mg/dL!mg/dL!UCUM|70-99|H|||F',\n  'OBX|2|ST|8251-1!Comment!LN||Repeat sample A^B tested|||||F',\n].join('\\r') + '\\r';\nconst m = new hl7.Parser().parse(msg);\nconst obx = m.getSegments('OBX');\nconsole.log(m.header.getComponent(7, 1));             // 'ORU!R01!ORU_R01'  expected 'ORU'\nconsole.log(m.header.getComponent(7, 2));             // ''                 expected 'R01'\nconsole.log(m.getSegment('PID').getComponent(5, 1));  // 'Doe!John'         expected 'Doe'\nconsole.log(obx[0].getComponent(3, 1));               // '2345-7!Glucose!LN' expected '2345-7'\nconsole.log(obx[0].getComponent(6, 1));               // 'mg/dL!mg/dL!UCUM' expected 'mg/dL'\nconsole.log(obx[1].getComponent(5, 1));               // 'Repeat sample A'  expected 'Repeat sample A^B tested' ('^' is data here)\nconsole.log(m.toString().slice(0, 9));                // 'MSH|^~\\&|' : MSH-2 rewritten, body still uses '!'\n```\n\nThe same message with the standard `^~\\&` parses correctly. With a non-`|` field separator (`MSH*^~\\&*...`), no segment is recognised: `getSegment('OBX')` returns `undefined`, and the segment names are whole lines.\n\n**Expected:** the parser takes the field separator from MSH-1 (the 4th character) and the component, repetition, escape and subcomponent characters from MSH-2. It uses them for the whole message, and `toString()` writes them back unchanged.\n\n**Spec:** HL7 v2.5.1 Chapter 2, \u00a72.5.4 (message delimiters: receivers parse using the delimiters as they appear in MSH) and \u00a72.15.9.1 / \u00a72.15.9.2 (MSH-1 / MSH-2). https://www.hl7.eu/HL7v2x/v251/std251/ch02.html\n\n**Impact:** a sender that uses non-default encoding characters has its test codes, units and patient names returned unsplit, a free-text result is cut at a literal `^`, and a re-serialised message changes meaning. None of this raises an error.\n\nFound with an independent cross-parser HL7 v2 conformance run (https://github.com/Frostbyrne/hl7v2-conformance); prepared by an AI system (Claude, Anthropic) and verified by running the snippet above."
+   },
+   {
+    "repo": "ironbridgecorp/hl7-standard",
+    "ai_policy": "No AI-contribution policy found: no CONTRIBUTING file and no .github directory.",
+    "maintained": "Dormant. The last commit and the last release (1.0.4) are from 2022-05-11. The only later activity is a closed refactor PR (#11, 2023-11) and one maintainer reply on a usage question (#12, 2024-04). Issue #10 (2022) has had no response. It is not archived.",
+    "action": "none",
+    "findings": [
+     {
+      "id": "hl7-standard-fixed-delimiters",
+      "verdict": "PARSER_BUG",
+      "repro": "With new HL7(msg,{lineEndings:'\\r'}).transform() at 1.0.4 (which is also the latest), I parsed the same ORU^R01 with MSH|!@$%|. get('MSH.9.1') returns 'ORU!R01!ORU_R01' and get('MSH.9.2') returns null. get('PID.5.1') returns 'Doe!John', get('OBX.3.1',0) returns '2345-7!Glucose!LN' and get('OBX.6.1',0) returns 'mg/dL!mg/dL!UCUM'. The literal '^' in OBX-5 is split into {OBX.5.1:'Repeat sample A', OBX.5.2:'B tested'}. get('MSH.2') returns '^~\\\\&': transform() hard-resets it (src/api.js line 430), so build() emits MSH|^~\\&| over a body that still uses '!', which changes the message's meaning. The same reset drops the v2.7+ truncation character: MSH-2 '^~\\&#' reads and builds as '^~\\&'. src/api.js splits on hard-coded '|' and '^'. Lines without '|' are filtered out, so a '*'-separated message is unparseable. The standard |^~\\& message parses correctly, so this is not a harness artifact.",
+      "spec_cite": "HL7 v2.5.1 Chapter 2 \u00a72.5.4, \u00a72.15.9.1, \u00a72.15.9.2 (https://www.hl7.eu/HL7v2x/v251/std251/ch02.html); for the dropped truncation character, v2.7+ MSH-2 has five characters (v2.9 \u00a72.14.9.2)",
+      "clinical_impact": "Codes, units and names are returned unsplit, text results are split at a literal '^', and build() emits a message whose MSH-2 no longer matches its body. All of this is silent.",
+      "existing": "No duplicate. The repo has only 2 issues (#10, #12), and searches for delimiter, MSH-2 and 'encoding characters' found nothing relevant."
+     }
+    ],
+    "issue_title": "",
+    "issue_body": "Not filed: the repo is dormant (no commits or releases since 2022-05; latest release is 1.0.4). The bug is real and reproduced at 1.0.4: transform() ignores the MSH-1/MSH-2 delimiters and resets MSH.2 to '^~\\&', so build() rewrites the declared delimiters. Record it in the matrix and README only. It could be revisited if the maintainers become active again."
+   }
+  ]
+ },
+ {
+  "key": "jsmodern",
+  "targets": [
+   {
+    "repo": "medplum/medplum",
+    "maintained": "Yes. Not archived; last push 2026-12-10. @medplum/core 5.2.18 is both the pinned and the latest npm release, and packages/core/src/hl7.ts on main matches 5.2.18 in Hl7Message.parse, getMsh2 and buildAck.",
+    "ai_policy": "There is no ban. AGENTS.md and CLAUDE.md (which is just '@AGENTS.md') are guidance for AI-assisted app building and point to 'packages/docs/content/docs/building-with-ai-coding-assistants.md' and 'packages/docs/static/ai/medplum-rules.md'. No CONTRIBUTING clause restricts AI-written issues. The issue discloses that an AI system prepared it.",
+    "action": "new_issue",
+    "findings": [
+     {
+      "id": "medplum-msh2-fixed-4-chars",
+      "verdict": "PARSER_BUG",
+      "repro": "With 5.2.18, parsing 'MSH|^~|LAB|HOSP|EMR|HOSP|20261210120000||ORU^R01^ORU_R01|MSG00001|P|2.5.1\\rOBX|1|NM|2345-7^GLUCOSE^LN||45|mg/dL|70-99|L|||F' gives context {escapeCharacter:'|', subcomponentSeparator:'L'}, and MSH getField(2) returns '^~|L'. Root cause: Hl7Message.parse reads text.charAt(4..7) unconditionally, and getMsh2() rebuilds MSH-2 from those 4 characters. Effects: (a) buildAck() writes 'MSH|^~|L|EMR|HOSP|LAB|...', so every ACK header field moves one place right (re-parsed ACK has MSH-3='L', MSH-9 empty, MSH-10='ACK^R01^ACK'). (b) getComponent(3,2,0) on OBX-3 returns 'G' instead of 'GLUCOSE', and OBX-8 'L' with subcomponent 0 returns ''. With a 3-character MSH-2 '^~\\', the ACK becomes 'MSH|^~\\||EMR|...' and is shifted the same way. With 5 characters '^~\\&#' (v2.7+), the truncation character is dropped from getField(2) and from the ACK's MSH-2. A plain toString() of the unmodified message is unaffected because the text is cached.",
+      "spec_cite": "HL7 v2.5.1 \u00a72.15.9.2 (MSH-2) and Figure 2-1: the escape character and subcomponent separator may be omitted (https://www.hl7.eu/HL7v2x/v251/std251/ch02.html). v2.7+ MSH-2 has a fifth character, the truncation character (v2.9 \u00a72.14.9.2).",
+      "clinical_impact": "An ACK for a valid message with a short MSH-2 has its header fields shifted (MSH-9 empty, the control ID moved into MSH-11). The sender may reject or never match the ACK, which leads to retransmission or a stalled interface. Lab values that contain the letter L are split at that letter.",
+      "existing": "None found. Searched issues and PRs, open and closed, for MSH-2, encoding characters, buildAck, subcomponent separator, Hl7Context, hl7 escape/unescape, truncation character and hl7 delimiter. Our open #11740 and #11750 are about FHIRPath."
+     },
+     {
+      "id": "medplum-no-unescape-and-no-escape-on-set",
+      "verdict": "PARSER_BUG",
+      "repro": "With 5.2.18: PID 'O\\T\\BRIEN^JANE' makes getComponent(5,1) return 'O\\T\\BRIEN' (expected 'O&BRIEN'). OBX-5 'Hemolyzed \\T\\ lipemic; ratio 5\\S\\2' comes back raw. Write side: field.setComponent(1,'ratio 5^2') serializes 'OBX|...||ratio 5^2|...', and re-parsing gives OBX-5.1='ratio 5', so the data after the caret is moved into a new component. hl7.ts has no HL7 escape or unescape function anywhere (checked the 5.2.18 sourcemap and main). The docs do not say that values are raw ER7.",
+      "spec_cite": "HL7 v2.5.1 \u00a72.7.1 and \u00a72.7.4 (\\F\\ \\S\\ \\T\\ \\R\\ \\E\\ are valid in data fields) and \u00a72.6.1.1 (the sender replaces delimiters in data with escape sequences).",
+      "clinical_impact": "Names and result comments that contain delimiters are read with literal escape codes. Values written through setComponent that contain ^, & or ~ are silently split into extra components, so the text the receiver sees is truncated.",
+      "existing": "None found (same searches)."
+     },
+     {
+      "id": "medplum-split-crlf-drops-blank",
+      "verdict": "BY_DESIGN",
+      "repro": "text.split(/[\\r\\n]+/) accepts LF and CRLF and drops empty lines. The corpus counts this as policy (24 passed, 0 rejected of 32).",
+      "spec_cite": "v2.5.1 \u00a72.5.4 / Figure 2-1 (segment terminator is CR). Lenient LF handling is a policy axis in oracle/RULES.md.",
+      "clinical_impact": "None in the policy cases."
+     },
+     {
+      "id": "nhc-repo-gone",
+      "verdict": "HARNESS_ARTIFACT",
+      "repro": "node-hl7-client 4.2.0 is both pinned and latest. Its package.json points to github.com/Bugs5382/node-hl7, which returns 404. The GitHub user Bugs5382 also returns 404, and repo searches for node-hl7-client find no fork or new home, so there is nowhere to file. Root causes, read from lib/esm in the npm tarball: (1) MSH.2 is empty because Field.toString() runs unescape(toRaw()) on the encoding characters; m.get('MSH.2').toRaw() returns '^~\\&' correctly, so a workaround exists. (2) unescape() has no case for P, so \\P\\ and $P$ come back raw even though the README claims 'typed builders for every HL7 v2.1 \u2192 2.8 segment' (\\P\\ is tabulated from v2.8). (3) unescape() replaces \\C..\\, \\H\\, \\M..\\, \\N\\ and \\Z..\\ with the empty string, so \\Zfoo\\ and \\C2842\\ disappear. Taken together these explain the 23 S1 cases: 6 MSH-2 empty, 14 involving \\P\\, 3 \\Z\\ or \\C\\ dropped.",
+      "spec_cite": "v2.8/v2.9 \u00a72.7.1 (\\P\\). v2.5.1 \u00a72.7.2 and \u00a72.7.7 (\\C\\ and \\Z\\ interpretation is left to agreement).",
+      "clinical_impact": "Low. Action none because the project has no reachable tracker.",
+      "existing": "No tracker. Do not file."
+     }
+    ],
+    "issue_title": "Hl7Message.parse assumes a 4-character MSH-2 and never escapes/unescapes delimiters in values",
+    "issue_body": "`@medplum/core` 5.2.18 (also current `main`), `Hl7Message` / `Hl7Field`.\n\n### 1. MSH-2 is always read as 4 characters\n\n`Hl7Message.parse` takes `text.charAt(4..7)` as the encoding characters, and `getMsh2()` / `buildAck()` rebuild MSH-2 from those four characters. HL7 v2.5.1 allows a shorter MSH-2: per Figure 2-1 the escape character and the subcomponent separator may be omitted. From v2.7 MSH-2 has a fifth character, the truncation character.\n\n```js\nimport { Hl7Message } from '@medplum/core';\nconst msg = Hl7Message.parse([\n  'MSH|^~|LAB|HOSP|EMR|HOSP|20261210120000||ORU^R01^ORU_R01|MSG00001|P|2.5.1',\n  'OBX|1|NM|2345-7^GLUCOSE^LN||45|mg/dL|70-99|L|||F',\n].join('\\r'));\nconsole.log(msg.getSegment('MSH').getField(2).toString()); // '^~|L'\nconsole.log(msg.getSegment('OBX').getComponent(3, 2, 0));   // 'G'\nconsole.log(msg.buildAck().toString().split('\\r')[0]);\n// MSH|^~|L|EMR|HOSP|LAB|HOSP|<ts>||ACK^R01^ACK|<id>|P|2.5.1\n```\n\nExpected: MSH-2 is `^~`, there is no escape character and no subcomponent separator, `getComponent(3, 2, 0)` is `GLUCOSE`, and the ACK starts `MSH|^~|EMR|HOSP|...`.\n\nActual: the field separator becomes the escape character, and the first character of MSH-3 (`L`) becomes the subcomponent separator. Re-parsed, the ACK has MSH-3 = `L`, MSH-9 empty and MSH-10 = `ACK^R01^ACK`, so every header field is shifted by one. A 3-character `^~\\` gives `MSH|^~\\||EMR|...`, shifted the same way. A v2.7+ `^~\\&#` loses the `#` in `getField(2)` and in the ACK.\n\n### 2. Escape sequences are neither decoded on read nor written on set\n\n```js\nconst m = Hl7Message.parse([\n  'MSH|^~\\\\&|LAB|HOSP|EMR|HOSP|20261210120000||ORU^R01^ORU_R01|MSG00001|P|2.5.1',\n  'PID|1||12345^^^HOSP^MR||O\\\\T\\\\BRIEN^JANE',\n  'OBX|1|ST|8251-1^Service comment^LN||ratio 5\\\\S\\\\2|||A|||F',\n].join('\\r'));\nm.getSegment('PID').getComponent(5, 1);          // 'O\\\\T\\\\BRIEN' (expected 'O&BRIEN')\nm.getSegment('OBX').getComponent(5, 1);          // 'ratio 5\\\\S\\\\2' (expected 'ratio 5^2')\nm.getSegment('OBX').getField(5).setComponent(1, 'ratio 5^2');\nHl7Message.parse(m.toString()).getSegment('OBX').getComponent(5, 1); // 'ratio 5'\n```\n\nI found no HL7 escape/unescape helper in `hl7.ts`. If returning raw ER7 text is intended, the docs don't say so. Even then, `setComponent` with a value containing `^`, `&` or `~` produces a message whose structure differs from what was set.\n\nSpec, HL7 v2.5.1 Chapter 2 (https://www.hl7.eu/HL7v2x/v251/std251/ch02.html): \u00a72.15.9.2 and Figure 2-1 (MSH-2; escape and subcomponent characters may be omitted), \u00a72.7.1 and \u00a72.7.4 (`\\F\\ \\S\\ \\T\\ \\R\\ \\E\\` in data), \u00a72.6.1.1 (the sender escapes delimiters in data). The v2.9 \u00a72.14.9.2 MSH-2 definition includes the truncation character.\n\nClinical consequence: an ACK for a valid short-MSH-2 message goes back with shifted header fields, and the sender cannot match it. Result comments or names that contain delimiters are read with escape codes, or silently truncated when written.\n\nFound with an independent cross-parser HL7 v2 conformance run (https://github.com/Frostbyrne/hl7v2-conformance); prepared by an AI system (Claude, Anthropic) and verified by running the snippet above."
+   },
+   {
+    "repo": "node-hl7-client (npm; declared repo github.com/Bugs5382/node-hl7)",
+    "maintained": "Unclear and unreachable. npm releases continue (4.2.0 on 2026-11-19, pinned = latest), but the declared repo returns 404, the GitHub user Bugs5382 returns 404, and no fork or moved repo was found. There is no issue tracker.",
+    "ai_policy": "Unknown: the repo is not reachable.",
+    "action": "none",
+    "findings": [
+     {
+      "id": "nhc-msh2-empty",
+      "verdict": "PARSER_BUG",
+      "repro": "With 4.2.0, new Message({text:'MSH|^~\\\\&|LAB|...|2.8\\r...'}).get('MSH.2').toString() returns ''. toRaw() returns '^~\\\\&'. Cause: Field.toString() runs unescape(toRaw()) on the encoding characters. Low impact because toRaw() is a documented workaround.",
+      "spec_cite": "v2.5.1 \u00a72.15.9.2 (MSH-2 is the literal encoding characters).",
+      "clinical_impact": "Low: metadata only.",
+      "existing": "No tracker."
+     },
+     {
+      "id": "nhc-P-escape",
+      "verdict": "VERSION_DEPENDENT",
+      "repro": "OBX-5 'Lot \\\\P\\\\42' in a 2.8 message with MSH-2 '^~\\\\&#' comes back as 'Lot \\\\P\\\\42'. unescape() has no case for P. The README claims v2.1\u20132.8 builders, so under a v2.8 claim this is arguably a bug. Accounts for 14 of the 23 S1 cases.",
+      "spec_cite": "v2.8/v2.9 \u00a72.7.1 (\\P\\ truncation escape).",
+      "clinical_impact": "A truncation marker is shown as literal escape text.",
+      "existing": "No tracker."
+     },
+     {
+      "id": "nhc-Z-C-dropped",
+      "verdict": "SPEC_SILENT",
+      "repro": "unescape() maps \\C..\\, \\H\\, \\M..\\, \\N\\ and \\Z..\\ to ''. 'abc\\\\Zfoo\\\\def' gives 'abcdef' and '\\\\C2842\\\\ASCII' gives 'ASCII'. 3 S1 cases.",
+      "spec_cite": "v2.5.1 \u00a72.7.2 and \u00a72.7.7 (interpretation is left to sender and receiver agreement).",
+      "clinical_impact": "Locally defined escape content is silently removed.",
+      "existing": "No tracker."
+     }
+    ],
+    "issue_title": "",
+    "issue_body": ""
+   }
+  ]
+ },
+ {
+  "key": "python",
+  "targets": [
+   {
+    "repo": "johnpaulett/python-hl7",
+    "maintained": "Yes. Not archived, last push 2026-12-08, 0.6.0 released 2026-12-08. The PyPI latest is 0.6.0, so the pinned and latest versions are the same.",
+    "ai_policy": "AGENTS.md gives instructions to agents. It is not a restriction, and it has no rule about disclosure. Quotes: \"Whenever you fix a bug, add a test that fails without the fix.\" and \"Work on a branch, not `main`.\" No ban on AI-written contributions.",
+    "action": "none",
+    "findings": [
+     {
+      "id": "PH-1 subcomponent split with 3-char MSH-2",
+      "verdict": "DUPLICATE",
+      "repro": "I used hl7 0.6.0 with an ORU^R01 whose MSH begins 'MSH|^~\\|' (MSH-12 2.5.1) and whose OBX-5 is 'A&B Labs'. m['OBX.F5.R1.C1'] returns 'A', m['OBX.F5.R1.C1.S2'] returns 'B Labs', and m.extract_field('OBX',1,5,1,1) returns 'A'. m.separators is '\\r|~^&', so the parser supplies '&' even though MSH-2 declares no subcomponent separator. The cause is hl7/parser.py create_parse_plan, commented 'Defaults used if not present.' This is not a harness artifact: it reproduces through the documented accessors, and str(msg) still re-emits the text unchanged.",
+      "spec_cite": "HL7 v2.5.1 Ch.2 Figure 2-1 / \u00a72.15.9.2 (https://www.hl7.eu/HL7v2x/v251/std251/ch02.html): the subcomponent separator 'may be omitted' if there are no subcomponents. In that case '&' is data (oracle RULES.md R5). From v2.9, MSH-2 'contains five characters', so this is partly version-dependent.",
+      "clinical_impact": "A value such as a lab name 'A&B Labs' reads back as 'A'. This only happens with the rare MSH-2 that has 3 characters.",
+      "existing": "Open issue #64 'Defaulting to standard delimiters is surprising' (2024-05-17) describes exactly this: missing MSH-2 delimiters are filled with the standard ones, so '&' in content gets split."
+     },
+     {
+      "id": "PH-2 unescape renders/drops formatting and unknown escapes",
+      "verdict": "BY_DESIGN",
+      "repro": "In 0.6.0, Message.unescape renders \\.br\\ and \\.sp\\ as line breaks and removes unmapped sequences. For example, \\P\\ in a v2.8 message with MSH-2 '^~\\&#' becomes empty, so 'Ref 123\\P\\' turns into 'Ref 123'. manifest.json marks this as documented.",
+      "spec_cite": "v2.5.1 \u00a72.7.6 (FT formatting is presentation). v2.8 \u00a72.7.1 \\P\\ (truncation escape, v2.8+). python-hl7 makes no claim of v2.7+ escape support.",
+      "clinical_impact": "None beyond the documented behaviour: the rendering is intentional, and the raw text is still available.",
+      "existing": "Documented in the python-hl7 docs and in the harness manifest. Related open issue #84 (backslash in \\E\\R\\)."
+     },
+     {
+      "id": "PH-3 accepts invalid MSH-2 lengths / segment IDs",
+      "verdict": "SPEC_SILENT",
+      "repro": "0.6.0 parses messages with a 6-char or 1-char MSH-2, a letter delimiter, or lowercase/2-char/4-char segment IDs without error (S4 in the matrix).",
+      "spec_cite": "The standard sets receiver leniency through acknowledgement rules, not parser rules. Accepting these is a policy choice for a lenient library.",
+      "clinical_impact": "Low. Malformed input is tolerated rather than rejected."
+     }
+    ],
+    "issue_title": "(none: main lead duplicates open #64)",
+    "issue_body": "No new issue. The only silent-corruption lead, '&' treated as a subcomponent separator when MSH-2 is '^~\\', reproduces on 0.6.0 but is already open as #64 ('Defaulting to standard delimiters is surprising'). The other leads are documented behaviour or leniency choices."
+   },
+   {
+    "repo": "crs4/hl7apy",
+    "maintained": "Yes (revived). The repo is crs4/hl7apy, not chinapandaman. Not archived; default branch develop; last push 2026-11-16. Tags: v1.3.5 (stable on PyPI) and v1.4.0-beta.1 (2026-10-26, PyPI 1.4.0b1). Maintainer svituz is active.",
+    "ai_policy": "None found. There is no CONTRIBUTING, AGENTS.md or CLAUDE.md in the repo root, and .github holds only workflows. No ban.",
+    "action": "new_issue",
+    "findings": [
+     {
+      "id": "APY-1 parse -> to_er7 double-escapes \\X..\\, \\.br\\ and other valid escapes",
+      "verdict": "PARSER_BUG",
+      "repro": "I ran parse_message(msg).to_er7() with the default TOLERANT level on hl7apy 1.3.5 and 1.4.0b1, using a v2.5 ORU^R01. 'Line one\\.br\\Line two' comes out as 'Line one\\E\\.br\\E\\Line two'. '\\X41\\BC' comes out as '\\E\\X41\\E\\BC'. \\Zabc\\, \\C2842\\, \\M2442\\ and \\.sp\\ are double-escaped the same way, and in v2.8, 'abcde\\P\\' becomes 'abcde\\E\\P\\E\\'. \\T\\, \\H\\, \\N\\ and \\E\\ round-trip unchanged. Cause: hl7apy/base_datatypes.py TextualDataType._get_escape_char_regex protects only [HNFSTRE]. Parsed values are stored as ER7 text, and to_er7() re-escapes every other escape-character occurrence. The regex is identical on develop HEAD. This is not a harness artifact: the repro uses only parse_message and to_er7.",
+      "spec_cite": "HL7 v2.5.1 Ch.2 \u00a72.7.1 (escape sequence syntax and table), \u00a72.7.5 (\\Xdddd\\), \u00a72.7.6 (FT formatting commands), \u00a72.7.2 (\\C, \\M), \u00a72.7.7 (\\Z); https://www.hl7.eu/HL7v2x/v251/std251/ch02.html. For \\P\\: v2.8 \u00a72.7.1 (https://www.hl7.eu/HL7v2x/v28/std28/ch02.html). hl7apy supports v2.8.",
+      "clinical_impact": "An interface that parses and re-sends a lab or pathology report turns FT line breaks into literal text '\\.br\\' and hex-encoded characters (e.g. CR/LF, \u00fc) into literal '\\X..\\' text, which changes what the receiver displays.",
+      "existing": "Related but not the same: #96 (open, 2021) is a question about escape-sequence support. There the maintainer said that setting a value of '\\Xdddd\\' from Python gives '\\E\\Xdddd\\E\\', that 'it does not support the other escaping sequences', and that rendering is the application's job. #85 (closed) treats a \\.br\\ set from Python being escaped as correct. Neither covers what happens when a conformant inbound message is parsed and re-serialized unchanged. The issue body links both."
+     },
+     {
+      "id": "APY-2 v2.8 withdrawn EVN-1 moved to EVN-7 on round trip",
+      "verdict": "VERSION_DEPENDENT",
+      "repro": "In hl7apy 1.3.5 (TOLERANT), 'EVN|A01|20261201090000' in a v2.8 ADT^A01 is re-emitted as 'EVN|20261201090000||||||A01'. The unknown field is appended at the end, so EVN-1 silently changes. 1.4.0b1 emits it correctly.",
+      "spec_cite": "v2.8 EVN-1 is withdrawn but still occupies its position (v2.5.1 \u00a72.6.1.1 sender rules: field positions are positional).",
+      "clinical_impact": "In 1.3.5, field positions shift on re-emit. The event type ends up in EVN-7 and the timestamp in EVN-1.",
+      "existing": "Fixed by merged PR #155 'Fix missing withdrawn fields' (2026-10-26), included in 1.4.0b1."
+     },
+     {
+      "id": "APY-3 rejects 2/3-char MSH-2",
+      "verdict": "VERSION_DEPENDENT",
+      "repro": "parse_message on 'MSH|^~\\|...' with MSH-12 2.5 raises InvalidEncodingChars ('Missing required encoding chars'), in both TOLERANT and STRICT on 1.3.5 and 1.4.0b1.",
+      "spec_cite": "v2.5.1 Figure 2-1 allows omitting the escape and subcomponent characters. v2.9 \u00a72.14.9.2 says MSH-2 'contains five characters'.",
+      "clinical_impact": "The message is refused with an error, which is loud rather than silent. Such messages are rare."
+     },
+     {
+      "id": "APY-4 no unescape API: parsed values stay ER7-escaped",
+      "verdict": "BY_DESIGN",
+      "repro": "Leaf values read after parsing are still escaped: 'A\\T\\B Labs' is not turned into 'A&B Labs'. hl7apy has no unescape function for parsed values.",
+      "spec_cite": "v2.5.1 \u00a72.7.1",
+      "clinical_impact": "The application has to unescape values itself. This is by construction and recorded in manifest.json."
+     }
+    ],
+    "issue_title": "parse_message(...).to_er7() double-escapes valid \\X..\\, \\.br\\ (FT), \\Z..\\, \\C..\\, \\M..\\ and v2.8 \\P\\ escape sequences",
+    "issue_body": "Parsing a valid message and serializing it again with `to_er7()` changes the meaning of some standard escape sequences. `\\T\\`, `\\H\\`, `\\N\\` and `\\E\\` come through unchanged. Hex (`\\Xdddd\\`), FT formatting commands (`\\.br\\`, `\\.sp\\`, ...), `\\Zdddd\\`, `\\Cxxyy\\`, `\\Mxxyyzz\\` and (in v2.8) `\\P\\` get their escape characters escaped again as `\\E\\`. A receiver then reads them as literal text.\n\nThis is not the same as #85 or #96, which are about values *set from Python*. Here nothing is modified: the message is parsed and written out again.\n\n**Repro** (hl7apy 1.3.5 and 1.4.0b1, Python 3)\n\n```python\nfrom hl7apy.parser import parse_message\nmsg = (\"MSH|^~\\\\&|LAB|ACME|EHR|HOSP|20261201083000||ORU^R01^ORU_R01|C4|P|2.5\\r\"\n       \"PID|1||12345^^^HOSP^MR||Doe^John\\r\"\n       \"OBR|1|ORD123|FIL456|24331-1^Lipid panel^LN\\r\"\n       \"OBX|1|FT|11526-1^Pathology report^LN||Line one\\\\.br\\\\Line two|||||F\\r\"\n       \"OBX|2|ST|2571-8^Triglyceride^LN||\\\\X41\\\\BC|mg/dL|||||F\\r\"\n       \"OBX|3|ST|2571-8^Comment^LN||Lab A\\\\T\\\\B|||||F\\r\")\nout = parse_message(msg).to_er7()\nfor a, b in zip(msg.rstrip(\"\\r\").split(\"\\r\"), out.split(\"\\r\")):\n    if a != b:\n        print(\"IN :\", a); print(\"OUT:\", b)\n```\n\n**Expected:** the OBX segments are emitted unchanged, as OBX-3 (`Lab A\\T\\B`) already is.\n\n**Actual:**\n\n```\nIN : OBX|1|FT|11526-1^Pathology report^LN||Line one\\.br\\Line two|||||F\nOUT: OBX|1|FT|11526-1^Pathology report^LN||Line one\\E\\.br\\E\\Line two|||||F\nIN : OBX|2|ST|2571-8^Triglyceride^LN||\\X41\\BC|mg/dL|||||F\nOUT: OBX|2|ST|2571-8^Triglyceride^LN||\\E\\X41\\E\\BC|mg/dL|||||F\n```\n\nThe same thing happens to `\\Zabc\\`, `\\C2842\\`, `\\M2442\\` and `\\.sp\\`. In a v2.8 message with MSH-2 `^~\\&#`, `abcde\\P\\` becomes `abcde\\E\\P\\E\\`.\n\n**Cause (as far as I can tell):** `TextualDataType._get_escape_char_regex` in `hl7apy/base_datatypes.py` only skips escape characters that are part of `\\[HNFSTRE]\\`. Parsed values keep their ER7 text, so every other valid escape sequence is escaped a second time on output. The regex is unchanged on `develop`.\n\n**Spec:** HL7 v2.5.1 Chapter 2, \u00a72.7.1 (escape sequence syntax and table), \u00a72.7.5 (`\\Xdddd\\`), \u00a72.7.6 (FT formatting commands), \u00a72.7.2 (`\\C`/`\\M`), \u00a72.7.7 (`\\Z`), https://www.hl7.eu/HL7v2x/v251/std251/ch02.html. `\\P\\` is in the v2.8 \u00a72.7.1 table (https://www.hl7.eu/HL7v2x/v28/std28/ch02.html). These are all valid sequences that the sender meant to be interpreted, not literal backslashes.\n\n**Clinical consequence:** when an interface parses a lab or pathology report and sends it on, FT line breaks and hex-encoded characters reach the receiver as literal text such as `\\.br\\` and `\\X0D0A\\`, so the report the clinician sees is different.\n\nRelated: #96, #85.\n\nFound with an independent cross-parser HL7 v2 conformance run (https://github.com/Frostbyrne/hl7v2-conformance); prepared by an AI system (Claude, Anthropic) and verified by running the snippet above."
+   }
+  ]
+ }
+]

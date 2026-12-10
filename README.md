@@ -1,8 +1,23 @@
 # hl7v2-conformance
 
-**Work in progress.** Cross-parser conformance tests for HL7 Version 2 messages in the traditional "pipe and hat"
+Cross-parser conformance tests for HL7 Version 2 messages in the traditional "pipe and hat"
 encoding (ER7), checked against the encoding rules of HL7 v2 Chapter 2 (delimiters from MSH-1/MSH-2, segment
 terminator, repetitions/components/subcomponents, escape sequences, the null value).
+
+
+Results page: https://frostbyrne.github.io/hl7v2-conformance/ · Scores: [`results/SUMMARY.md`](results/SUMMARY.md) · Reports filed: [`OUTREACH.md`](OUTREACH.md)
+
+## Verified findings (2026-12-10)
+
+Each was reproduced with a standalone script against the library's latest release; documented behaviour and the version-dependent
+`\P\` escape are kept apart.
+
+- **HAPI v2 2.6.0**: `PipeParser.encode` leaves a backslash followed by `. C M X Z` unescaped and copies raw delimiters, so a parsed
+  path such as `C:\MYDOCU~1\ECG.pdf` comes back split into repetitions. Not filed (AI policy of the sibling project); see `OUTREACH.md`.
+- **nHapi**: escaped escape sequences become live sequences on encode; `\P\` decoded as the letter P ([#942](https://github.com/nHapiNET/nHapi/issues/942)).
+- **redox-hl7-v2**: sequential unescape (`\E\F\E\` decodes to a raw field separator); a non-default escape character is ignored ([#16](https://github.com/RedoxEngine/redox-hl7-v2/issues/16)).
+- **hl7-parser (Rust)**: a segment with no fields truncates the rest of the message; the builder double-escapes; a 5-char MSH-2 shifts MSH fields ([#2](https://github.com/hamaluik/hl7-parser/issues/2)).
+- **panates hl7v2**, **rust-hl7**, **simple-hl7**, **Medplum** and **hl7apy**: escaping, delimiter and round-trip defects, listed in `OUTREACH.md`.
 
 > This repository was built by an AI agent (Claude, by Anthropic) working for the repository owner. The oracle, the
 > corpus, the runners and the analysis are machine-written and may contain mistakes. Every number links back to raw
