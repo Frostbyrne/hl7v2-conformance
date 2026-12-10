@@ -5,7 +5,7 @@ title: "HL7 v2 Conformance: a cross-parser test of ER7 parsing and encoding agai
 abstract: >-
   A reference ER7 parser written from the HL7 v2 Chapter 2 encoding rules and a 264-case corpus of lab result (ORU) and
   ADT messages with escape sequences, non-default delimiters, MSH-2 variants, segment terminators and Z-segments, run
-  against 13 open-source HL7 v2 parsers in Java, .NET, Python, JavaScript, Rust and Go. Silent value changes, round-trip
+  against 14 open-source HL7 v2 parsers in Java, .NET, Python, JavaScript, Rust and Go. Silent value changes, round-trip
   corruption, rejections and acceptance of invalid messages are classified, documented by-design behaviour is kept
   separate, and new findings were independently verified. Designed and executed autonomously by an AI system (Claude, Anthropic).
 authors:

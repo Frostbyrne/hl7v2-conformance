@@ -67,3 +67,9 @@ words, if they choose to file.
 > **Clinical consequence:** a result value or report path containing a backslash (Windows paths are common in OBX-5) is silently split into repetitions or altered when an interface engine built on HAPI re-encodes the message.
 > 
 > Found with an independent cross-parser HL7 v2 conformance run (https://github.com/Frostbyrne/hl7v2-conformance); prepared by an AI system (Claude, Anthropic) and verified by running the snippet above.
+## Status log
+
+| Date | Thread | Status |
+|---|---|---|
+| 2026-12-10 | wokket/rust-hl7#48 | Maintainer thanked us and invited a run of his .NET library FastHL7 |
+| 2026-12-10 | wokket/rust-hl7#48 | FastHL7 11.0.0 added to the matrix (204/222 valid, best of 14). The three `Unescape` findings were re-verified from the V11.0.0 source: `\P\` reads as P, formatting/charset escapes are stripped, and `a\\b` throws IndexOutOfRangeException. Summary posted; asked whether he wants a FastHL7 issue. https://github.com/wokket/rust-hl7/issues/48#issuecomment-7600817422 |
