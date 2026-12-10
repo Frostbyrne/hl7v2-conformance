@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- FastHL7 built from source at an unreleased commit (wokket/FastHL7 1e0ffd75306581621054e05be72c5e0321c3bd9a,
+       the fix for wokket/FastHL7#57). ci/run.sh clones the repository into ext/FastHL7 and checks out that commit.
+       The runner code is the released-package lane's runners/fasthl7/Program.cs, compiled unchanged. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net11.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>fasthl7-main-runner</AssemblyName>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../fasthl7/Program.cs" />
+    <ProjectReference Include="../../ext/FastHL7/src/FastHl7/FastHl7.csproj" />
+  </ItemGroup>
+</Project>

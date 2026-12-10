@@ -13,3 +13,6 @@ gorunner
 runners/hapi/cp.txt
 runners/fasthl7/bin/
 runners/fasthl7/obj/
+runners/fasthl7-main/bin/
+runners/fasthl7-main/obj/
+ext/

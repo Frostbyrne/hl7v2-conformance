@@ -47,6 +47,15 @@ case "$tc" in
     (cd runners/fasthl7 && dotnet build -c Release -o bin -nologo -v q) || echo "BUILD FAILED fasthl7"
     (cd runners/fasthl7 && dotnet list package --include-transitive) > out/versions-fasthl7.txt 2>&1 || true
     run fasthl7 dotnet runners/fasthl7/bin/fasthl7-runner.dll
+    # fasthl7-main: same runner code against FastHL7 built from source at an unreleased commit (fix for FastHL7#57)
+    FASTHL7_COMMIT=1e0ffd75306581621054e05be72c5e0321c3bd9a
+    rm -rf ext/FastHL7 && git clone -q https://github.com/wokket/FastHL7 ext/FastHL7 \
+      && git -C ext/FastHL7 checkout -q "$FASTHL7_COMMIT" || echo "CLONE FAILED fasthl7-main"
+    (cd runners/fasthl7-main && dotnet build -c Release -o bin -nologo -v q) || echo "BUILD FAILED fasthl7-main"
+    { echo "wokket/FastHL7 built from source at $(git -C ext/FastHL7 rev-parse HEAD) ($(git -C ext/FastHL7 describe --tags 2>/dev/null))";
+      (cd runners/fasthl7-main && dotnet list package --include-transitive);
+      (cd ext/FastHL7/src/FastHl7 && dotnet list package --include-transitive); } > out/versions-fasthl7-main.txt 2>&1 || true
+    RUNNER_NAME=fasthl7-main run fasthl7-main dotnet runners/fasthl7-main/bin/fasthl7-main-runner.dll
     ;;
   rust)
     (cd runners/rust && cargo build --release --locked) || echo "BUILD FAILED rust"
