@@ -9,7 +9,7 @@
  },
  "nhapi": {
   "library": "nHapi",
-  "version": "3.2.4",
+  "version": "3.2.4 (models V251, V28; nHapi.Base 3.2.3)",
   "language": "C#",
   "api": "PipeParser.Parse + Terser.GetPrimitive().Value; PipeParser.Encode",
   "url": "https://github.com/nHapiNET/nHapi",

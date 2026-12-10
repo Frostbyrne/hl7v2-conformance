@@ -263,9 +263,10 @@ RAWS = [
     ("unterminated", "50 mg{E}F", "ST", "50 mg{E}F", "escape-malformed", "escape character with no closing one", {}, ["std", "alt"]),
 ]
 for cid, raw, vt, exp, cat, desc, acc, sets in RAWS:
+    malformed = cat == "escape-malformed" or cid == "esc-P-v25"  # \P\ is not defined before v2.8
     case(f"oru-{cid}", lambda d, r=raw, t=vt: oru(d, "C4", obx5=Raw(r), obx_type=t), sets,
-         [("OBX(2)-5", exp)], cat, desc, kind="policy" if cat == "escape-malformed" else "valid",
-         policy="malformed-escape" if cat == "escape-malformed" else None, accept={"OBX(2)-5": acc} if acc else None)
+         [("OBX(2)-5", exp)], cat, desc, kind="policy" if malformed else "valid",
+         policy="malformed-escape" if malformed else None, accept={"OBX(2)-5": acc} if acc else None)
 
 # escapes in components/subcomponents and other fields
 case("oru-esc-in-subcomp", lambda d: oru(d, "C5", extra=[("OBX", ["4", "CWE", [[[Raw("A{E}T{E}B"), "C"], Raw("Name {E}S{E} x"), "L"]]])]),
@@ -419,6 +420,9 @@ def alternatives(raw, d: er7.Delimiters, charset):
             hl = base.replace(f"{e}H{e}", "").replace(f"{e}N{e}", "")
             if hl != base:
                 out[f"{base_name}highlight-stripped"] = hl
+    # ST/TX/FT: "trailing blanks optional" / trailing spaces may be removed (HL7 v2.5.1 2.A, ST and TX data types)
+    if prim.rstrip(" ") != prim:
+        out["trailing-spaces-removed"] = prim.rstrip(" ")
     res = {}
     for k, v in out.items():
         if v != prim and v not in res.values():

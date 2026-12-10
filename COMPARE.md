@@ -28,7 +28,8 @@ The oracle's value is the subcomponent's raw text with escape sequences decoded 
 escapes always decoded; `\Xhh\` decoded; formatting, highlighting, local and character-set escapes kept as written;
 unknown and malformed sequences kept as written. A value matches if it equals that, or one of the named alternatives
 the case lists (`accept`): hex kept raw, `\.br\` rendered as LF / CRLF / CR, `\H\`/`\N\` removed, and a few
-case-specific ones. `null` and `""` both mean "absent" and match an absent element.
+case-specific ones; and, for any value, the value with trailing spaces removed (ST: "trailing blanks optional",
+TX: "trailing spaces should be removed", RULES.md R22). `null` and `""` both mean "absent" and match an absent element.
 
 A non-matching value is an S1 finding with a reason: `raw-escaped` (the value is the undecoded ER7 text),
 `null-collapsed` (the HL7 null `""` came back empty), `missing`/`empty` (nothing returned), `truncated`,
@@ -43,6 +44,15 @@ message's own delimiters, so `\T\` and a re-chosen delimiter set compare equal. 
 the data they delimit, not as text. Reasons: `data` (a value changed, moved or was dropped), `escape-form` (equal only
 after also rendering `\.br\` and removing `\H\`/`\N\`), `unparseable`, `terminator-only` (segments end with LF/CRLF
 for a CR input; for an LF/CRLF input, keeping the input's terminator is not a finding).
+
+## Policy-divergent (P)
+
+Policy cases are messages the standard does not fully define: LF or CRLF segment terminators (R1 says CR, always),
+no CR after the last segment, and escape sequences that are malformed or undefined for the message's version
+(`\Q\`, `\\`, lower-case `\x41\`, odd-length hex, a lone escape character, `\P\` in a v2.5.1 message). A library may
+reject them (`policy-reject`). If it reads one differently from the oracle's lenient reading (e.g. an LF message read
+as a single MSH segment, the literal reading of R1), the value and round-trip differences are reported as class `P`
+(informational), not S1/S2. SUMMARY.md has a table of how each library reads each kind of policy case.
 
 ## S3 and S4
 

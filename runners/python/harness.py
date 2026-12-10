@@ -23,7 +23,7 @@ def _alarm(signum, frame):
 
 def run(name, parse, get, encode):
     cases_path, out_path = sys.argv[1], sys.argv[2]
-    logging.disable(logging.WARNING)  # python-hl7 logs one warning per unknown escape; silence, keep stderr small
+    logging.disable(logging.CRITICAL)  # python-hl7 logs an error per unknown escape; silence, keep stderr small
     signal.signal(signal.SIGALRM, _alarm)
     with open(cases_path, encoding="utf-8") as fh, open(out_path, "w", encoding="utf-8") as out:
         for line in fh:

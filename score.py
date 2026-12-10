@@ -26,7 +26,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "oracle"))
 import er7  # noqa: E402
 
-SEVERITY = {"S3": 4, "S1": 3, "S2": 2, "S4": 1}
+SEVERITY = {"S3": 4, "S1": 3, "S2": 2, "S4": 1, "P": 0}
 
 
 def load_cases():
@@ -203,6 +203,11 @@ def score_runner(name, cases, outs, manifest_entry):
                     add(cls, reason, detail=detail)
         for f in fs:
             f["class"] = f.pop("cls")
+            if c["kind"] == "policy" and f["class"] in ("S1", "S2"):
+                # policy cases (LF/CRLF terminators, no final CR, malformed or undefined escape sequences): the
+                # standard does not define the lenient reading the oracle uses, so a different reading is reported
+                # as policy-divergent (P), not as S1/S2
+                f["class"] = "P"
             f["by_design"] = by_design(manifest_entry, f)
         findings.extend(fs)
         if c["id"] not in status:
@@ -328,6 +333,17 @@ def write_summary(out_dir, cases, scores, findings, runners, matrix):
             ok = sum(1 for c in cs if matrix[n].get(c["id"]) == "pass")
             row.append(f"{ok}/{len(cs)}")
         L.append(f"| `{n}` | " + " | ".join(row) + " |")
+    L += ["", "## Policy cases: how each library reads them", "",
+          "pass = read as the oracle's lenient reading; reject = parse error (allowed); P = read differently (e.g. an LF "
+          "message read as one MSH segment, which is the literal reading of 'the segment terminator is always CR').", "",
+          "| runner | LF: pass / reject / P | CRLF: pass / reject / P | no final CR | malformed escapes |", "|---|---|---|---|---|"]
+    for n in runners:
+        def trip(sel):
+            cs = [c for c in cases if c["kind"] == "policy" and sel(c)]
+            st = [matrix[n].get(c["id"]) for c in cs]
+            return f"{st.count('pass')} / {st.count('policy-reject')} / {st.count('P')} of {len(cs)}"
+        L.append(f"| `{n}` | {trip(lambda c: c['terminator'] == 'LF')} | {trip(lambda c: c['terminator'] == 'CRLF')} "
+                 f"| {trip(lambda c: c['policy'] == 'no-final-terminator')} | {trip(lambda c: c['policy'] == 'malformed-escape')} |")
     cats = sorted({c["category"] for c in cases if c["kind"] != "invalid"})
     L += ["", "## Valid and policy cases passed, by category", "",
           "| runner | " + " | ".join(cats) + " |", "|---|" + "---|" * len(cats)]
