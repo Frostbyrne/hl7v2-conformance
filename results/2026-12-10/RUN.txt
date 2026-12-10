@@ -6,3 +6,8 @@ Library versions: raw/versions-*.txt and runners/manifest.json.
 FastHL7 (raw/fasthl7.jsonl, raw/versions-fasthl7.txt) was added later the same day from GitHub Actions run
   https://github.com/Frostbyrne/hl7v2-conformance/actions/runs/48649758230 (dotnet toolchain only, commit 53a3064);
   same corpus. Its nhapi output in that run matched raw/nhapi.jsonl value for value; the other runners' scores are unchanged.
+fasthl7-main (raw/fasthl7-main.jsonl, raw/versions-fasthl7-main.txt) was added later the same day from GitHub Actions run
+  https://github.com/Frostbyrne/hl7v2-conformance/actions/runs/48668316828 (dotnet toolchain only, commit 2f43d96): the
+  fasthl7 runner code built against FastHL7 from source at wokket/FastHL7 1e0ffd75306581621054e05be72c5e0321c3bd9a
+  (unreleased fix for FastHL7#57); same corpus. Its nhapi and fasthl7 outputs in that run matched raw/nhapi.jsonl and
+  raw/fasthl7.jsonl value for value; the other runners' scores are unchanged.

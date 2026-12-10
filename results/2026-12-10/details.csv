@@ -36,6 +36,16 @@ fasthl7,invalid-seg-four,invalid,invalid,S4,accepted,,,,segment 3: invalid segme
 fasthl7,invalid-seg-two,invalid,invalid,S4,accepted,,,,segment 3: invalid segment ID 'PV',documented: 'it makes no attempt to validate messages against the spec' (readme); only a message not starting with MSH is refused
 fasthl7,invalid-seg-empty,invalid,invalid,S4,accepted,,,,empty segment at position 3,documented: 'it makes no attempt to validate messages against the spec' (readme); only a message not starting with MSH is refused
 fasthl7,invalid-fs-same-as-cs,invalid,invalid,S4,accepted,,,,MSH-2 has 0 characters (2 to 5 allowed),documented: 'it makes no attempt to validate messages against the spec' (readme); only a message not starting with MSH is refused
+fasthl7-main,oru-hex-odd.std,policy,escape-malformed,P,wrong,OBX(2)-5(1).1.1,\X414\,A,,
+fasthl7-main,invalid-msh2-dup,invalid,invalid,S4,accepted,,,,delimiters are not all different,documented: 'it makes no attempt to validate messages against the spec' (readme); only a message not starting with MSH is refused
+fasthl7-main,invalid-msh2-six,invalid,invalid,S4,accepted,,,,MSH-2 has 6 characters (2 to 5 allowed),documented: 'it makes no attempt to validate messages against the spec' (readme); only a message not starting with MSH is refused
+fasthl7-main,invalid-msh2-one,invalid,invalid,S4,accepted,,,,MSH-2 has 1 characters (2 to 5 allowed),documented: 'it makes no attempt to validate messages against the spec' (readme); only a message not starting with MSH is refused
+fasthl7-main,invalid-msh2-letter,invalid,invalid,S4,accepted,,,,invalid delimiter 'A',documented: 'it makes no attempt to validate messages against the spec' (readme); only a message not starting with MSH is refused
+fasthl7-main,invalid-seg-lower,invalid,invalid,S4,accepted,,,,segment 3: invalid segment ID 'pv1',documented: 'it makes no attempt to validate messages against the spec' (readme); only a message not starting with MSH is refused
+fasthl7-main,invalid-seg-four,invalid,invalid,S4,accepted,,,,segment 3: invalid segment ID 'PV1X',documented: 'it makes no attempt to validate messages against the spec' (readme); only a message not starting with MSH is refused
+fasthl7-main,invalid-seg-two,invalid,invalid,S4,accepted,,,,segment 3: invalid segment ID 'PV',documented: 'it makes no attempt to validate messages against the spec' (readme); only a message not starting with MSH is refused
+fasthl7-main,invalid-seg-empty,invalid,invalid,S4,accepted,,,,empty segment at position 3,documented: 'it makes no attempt to validate messages against the spec' (readme); only a message not starting with MSH is refused
+fasthl7-main,invalid-fs-same-as-cs,invalid,invalid,S4,accepted,,,,MSH-2 has 0 characters (2 to 5 allowed),documented: 'it makes no attempt to validate messages against the spec' (readme); only a message not starting with MSH is refused
 hapi,oru-caret.alt,valid,delimiter-in-data,S1,wrong:P-escape,OBX(2)-5(1).1.1,5^2 cells,5P2 cells,,
 hapi,oru-caret.alt,valid,delimiter-in-data,S2,data,,,,"OBX-5: [[[""5^2 cells""]]] vs [[[""5P2 cells""]]]",
 hapi,oru-allchars.std5,valid,delimiter-in-data,S1,wrong:P-escape,OBX(2)-5(1).1.1,a|b^c~d\e&f#g,a|b^c~d\e&fPg,,

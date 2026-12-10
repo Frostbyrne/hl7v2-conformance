@@ -30,6 +30,35 @@
   },
   "ran": 264
  },
+ "fasthl7-main": {
+  "library": "FastHL7 (FastHl7)",
+  "version": "11.0.0 + 1e0ffd7 (unreleased)",
+  "language": "C#",
+  "valid_cases": 222,
+  "valid_pass": 222,
+  "valid_pass_rate": 1.0,
+  "policy_cases": 32,
+  "policy_pass": 31,
+  "policy_reject": 0,
+  "invalid_cases": 10,
+  "invalid_rejected": 1,
+  "cases_with": {
+   "P": 1,
+   "S4": 9
+  },
+  "cases_with_excluding_by_design": {
+   "P": 1
+  },
+  "s1_paths": 0,
+  "paths": 1686,
+  "cases_only_by_design": 0,
+  "cases_with_by_design": 9,
+  "accepted_alternatives": {
+   "hex-decoded": 1,
+   "br-as-lf": 11
+  },
+  "ran": 264
+ },
  "hapi": {
   "library": "HAPI v2 (ca.uhn.hapi)",
   "version": "2.6.0",
