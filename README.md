@@ -7,6 +7,11 @@ terminator, repetitions/components/subcomponents, escape sequences, the null val
 
 Results page: https://frostbyrne.github.io/hl7v2-conformance/ · Scores: [`results/SUMMARY.md`](results/SUMMARY.md) · Reports filed: [`OUTREACH.md`](OUTREACH.md)
 
+## Upstream fixes
+
+- **FastHL7**: unknown/odd escape sequences fixed in [1e0ffd7](https://github.com/wokket/FastHL7/commit/1e0ffd75306581621054e05be72c5e0321c3bd9a) ([#57](https://github.com/wokket/FastHL7/issues/57)).
+- **rust-hl7**: escape decoding fixed in [5fe8a06](https://github.com/wokket/rust-hl7/commit/5fe8a06d) ([#48](https://github.com/wokket/rust-hl7/issues/48)).
+
 ## Verified findings (2026-12-10)
 
 Each was reproduced with a standalone script against the library's latest release; documented behaviour and the version-dependent

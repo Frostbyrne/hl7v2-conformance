@@ -15,7 +15,7 @@ one issue per repo and disclose AI authorship.
 | hl7-parser (Rust) | https://github.com/hamaluik/hl7-parser/issues/2 | A bare segment truncates the message; `MessageBuilder::from(&msg)` double-escapes; 5-char MSH-2 shifts MSH fields |
 | rust-hl7 | https://github.com/wokket/rust-hl7/issues/48 | **FIXED on main in 5fe8a06 (verified 2026-12-10; crates.io still 0.5.0).** Unknown escape sequences garbled, panic at position 0, non-backslash escape characters ignored |
 | simple-hl7 (npm) | https://github.com/hitgeek/simple-hl7/issues/109 | Parser ignores the delimiters declared in MSH-1/MSH-2 |
-| FastHL7 (.NET) | https://github.com/wokket/FastHL7/issues/57 | Filed at the maintainer's request: unknown escape sequences lose their escape characters (`\P\` reads as P); empty sequence throws IndexOutOfRangeException |
+| FastHL7 (.NET) | https://github.com/wokket/FastHL7/issues/57 | **FIXED in 1e0ffd7 (verified 2026-12-10; not yet on NuGet).** Filed at the maintainer's request: unknown escape sequences lose their escape characters (`\P\` reads as P); empty sequence throws IndexOutOfRangeException |
 | Medplum | https://github.com/medplum/medplum/issues/11760 | `Hl7Message.parse` assumes a 4-character MSH-2 and never escapes/unescapes delimiters in values |
 | hl7apy (Python) | https://github.com/crs4/hl7apy/issues/159 | `parse_message(...).to_er7()` double-escapes valid `\X..\`, `\.br\`, `\Z..\`, `\C..\`, `\M..\` and `\P\` |
 
@@ -75,3 +75,4 @@ words, if they choose to file.
 | 2026-12-10 | wokket/rust-hl7#48 | Maintainer thanked us and invited a run of his .NET library FastHL7 |
 | 2026-12-10 | wokket/rust-hl7#48 | FastHL7 11.0.0 added to the matrix (204/222 valid, best of 14). The three `Unescape` findings were re-verified from the V11.0.0 source: `\P\` reads as P, formatting/charset escapes are stripped, and `a\\b` throws IndexOutOfRangeException. Summary posted; asked whether he wants a FastHL7 issue. https://github.com/wokket/rust-hl7/issues/48#issuecomment-7600817422 |
 | 2026-12-10 | wokket/rust-hl7#48 | Closed. Fixed in commit 5fe8a06 (verified: unknown escapes kept, no panic at position 0, `$` escape character works; not yet released on crates.io). Maintainer asked for a FastHL7 ticket, filed as wokket/FastHL7#57; thank-you posted |
+| 2026-12-10 | wokket/FastHL7#57 | Closed and fixed in 1e0ffd7 ("handle odd-ball encoding sequences according to the spec"). Verified from source: `\P\` gives the truncation char, `\.sp2\`/`\C..\` kept as written, empty sequence no longer throws. A fixed-commit lane is being added to the matrix; thank-you posted |
