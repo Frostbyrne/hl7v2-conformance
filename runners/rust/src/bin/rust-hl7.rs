@@ -1,4 +1,4 @@
-// rust-hl7 (rusthl7) runner. Documented API (https://docs.rs/rust-hl7/0.5.0): Message::try_from(text);
+// rust-hl7 (rusthl7) runner. Documented API (https://docs.rs/rust-hl7/0.6.0): Message::try_from(text);
 // message.segments_by_name(name); segment.fields (fields[0] is the segment name, so fields[n] is field n; for MSH
 // the code treats the field separator as MSH-1, so MSH-n is fields[n-1]); field.subcomponents[rep][comp][sub]
 // (0-based vectors); EscapeSequence::new(message.get_separators()).decode(raw) decodes escape sequences. There is no

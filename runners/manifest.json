@@ -145,10 +145,10 @@
  },
  "rust-hl7": {
   "library": "rust-hl7 (rusthl7 crate)",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "language": "Rust",
   "api": "Message::try_from; segments_by_name; field.subcomponents; EscapeSequence::decode (no encoder)",
-  "url": "https://docs.rs/rust-hl7/0.5.0",
+  "url": "https://docs.rs/rust-hl7/0.6.0",
   "by_design": []
  },
  "fasthl7": {
