@@ -34,7 +34,9 @@ jobs:
       - if: matrix.toolchain == 'dotnet'
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: '8.0.x'
+          dotnet-version: |
+            8.0.x
+            11.0.x
       - if: matrix.toolchain == 'node'
         uses: actions/setup-node@v4
         with:

@@ -151,6 +151,21 @@
   "url": "https://docs.rs/rust-hl7/0.5.0",
   "by_design": []
  },
+ "fasthl7": {
+  "library": "FastHL7 (FastHl7)",
+  "version": "11.0.0",
+  "language": "C#",
+  "api": "new Message(text); message.Query(\"SEG(n).f(r).c.s\") (raw span); span.Unescape(message.Delimiters) (no encoder)",
+  "url": "https://github.com/wokket/FastHL7",
+  "values_escaped_by_design": "Query returns the raw ER7 text by design (span over the input, no copy); decoding is the separate, documented Unescape helper, which the runner applies to every value except MSH-1/MSH-2",
+  "by_design": [
+   {
+    "class": "S4",
+    "reason": "accepted",
+    "note": "documented: 'it makes no attempt to validate messages against the spec' (readme); only a message not starting with MSH is refused"
+   }
+  ]
+ },
  "_skipped": {
   "kardianos/hl7 (Go) v1.2.0": "typed-only API: Decoder returns generated structs per HL7 version; no positional accessor or generic segment model to read an arbitrary path or keep Z-segments without writing per-segment reflection",
   "hl7v2 (Rust crate) 1.5.0": "query API (get(&msg, \"PID.5[1].1\")) documents no segment-occurrence or subcomponent addressing; 128 downloads in 90 days",

@@ -11,3 +11,5 @@ raw/
 scored/
 gorunner
 runners/hapi/cp.txt
+runners/fasthl7/bin/
+runners/fasthl7/obj/

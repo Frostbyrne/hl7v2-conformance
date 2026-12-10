@@ -44,6 +44,9 @@ case "$tc" in
     (cd runners/nhapi && dotnet build -c Release -o bin -nologo -v q) || echo "BUILD FAILED nhapi"
     (cd runners/nhapi && dotnet list package --include-transitive) > out/versions-dotnet.txt 2>&1 || true
     run nhapi dotnet runners/nhapi/bin/nhapi-runner.dll
+    (cd runners/fasthl7 && dotnet build -c Release -o bin -nologo -v q) || echo "BUILD FAILED fasthl7"
+    (cd runners/fasthl7 && dotnet list package --include-transitive) > out/versions-fasthl7.txt 2>&1 || true
+    run fasthl7 dotnet runners/fasthl7/bin/fasthl7-runner.dll
     ;;
   rust)
     (cd runners/rust && cargo build --release --locked) || echo "BUILD FAILED rust"
