@@ -1,0 +1,13 @@
+[package]
+name = "rust-runners"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+hl7-parser = "=0.3.0"
+rust-hl7 = "=0.5.0"
+serde_json = "1"
+
+[profile.release]
+debug = false

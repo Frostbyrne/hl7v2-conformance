@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>nhapi-runner</AssemblyName>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="nHapi.Base" Version="3.2.4" />
+    <PackageReference Include="nHapi.Model.V251" Version="3.2.4" />
+    <PackageReference Include="nHapi.Model.V28" Version="3.2.4" />
+  </ItemGroup>
+</Project>

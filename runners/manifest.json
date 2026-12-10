@@ -1,0 +1,159 @@
+{
+ "hapi": {
+  "library": "HAPI v2 (ca.uhn.hapi)",
+  "version": "2.6.0",
+  "language": "Java",
+  "api": "PipeParser.parse + Terser.getPrimitive().getValue(); PipeParser.encode",
+  "url": "https://hapifhir.github.io/hapi-hl7v2/",
+  "by_design": []
+ },
+ "nhapi": {
+  "library": "nHapi",
+  "version": "3.2.4",
+  "language": "C#",
+  "api": "PipeParser.Parse + Terser.GetPrimitive().Value; PipeParser.Encode",
+  "url": "https://github.com/nHapiNET/nHapi",
+  "by_design": []
+ },
+ "python-hl7": {
+  "library": "python-hl7 (hl7)",
+  "version": "0.6.0",
+  "language": "Python",
+  "api": "hl7.parse + Message.extract_field (unescapes); str(message)",
+  "url": "https://python-hl7.readthedocs.io/",
+  "by_design": [
+   {
+    "class": "S1",
+    "category": "escape-(formatting|other|malformed|truncation)",
+    "note": "documented: Message.unescape renders formatting codes (.br/.sp/.ce as CR, .in/.ti as spaces, H/N as '_') and 'Items which cannot be mapped are removed'"
+   },
+   {
+    "class": "S1",
+    "case": ".*\\.(std5|alt)",
+    "expected": "[#^]",
+    "note": "documented: unmapped escape sequences are removed; \\P\\ (v2.7+ truncation character) is not in python-hl7's map"
+   }
+  ]
+ },
+ "hl7apy": {
+  "library": "hl7apy",
+  "version": "1.3.5",
+  "language": "Python",
+  "api": "parser.parse_message(find_groups=False, TOLERANT) + leaf .value; Message.to_er7()",
+  "url": "https://crs4.github.io/hl7apy/",
+  "by_design": [
+   {
+    "class": "S1",
+    "reason": "raw-escaped",
+    "note": "no unescape API for parsed values: hl7apy keeps the ER7 text"
+   }
+  ]
+ },
+ "node-hl7-client": {
+  "library": "node-hl7-client",
+  "version": "4.2.0",
+  "language": "JavaScript",
+  "api": "new Message({text}); node.get(); leaf.toString() (unescapes); message.toString()",
+  "url": "https://github.com/Bugs5382/node-hl7-client",
+  "by_design": []
+ },
+ "hl7v2": {
+  "library": "hl7v2 (panates/node-hl7v2)",
+  "version": "2.3.6",
+  "language": "JavaScript",
+  "api": "HL7Message.parse; segment.field(n).repetition(i).getValue(c, s) (unescapes); toHL7String()",
+  "url": "https://github.com/panates/node-hl7v2",
+  "by_design": []
+ },
+ "medplum": {
+  "library": "@medplum/core Hl7Message",
+  "version": "5.2.18",
+  "language": "TypeScript",
+  "api": "Hl7Message.parse; getAllSegments/getField/getComponent; toString()",
+  "url": "https://www.medplum.com/docs/api/hl7",
+  "by_design": [
+   {
+    "class": "S1",
+    "reason": "raw-escaped",
+    "note": "no unescape API: Hl7Field.getComponent returns the ER7 text"
+   }
+  ]
+ },
+ "redox-hl7-v2": {
+  "library": "@redox-opensource/redox-hl7-v2",
+  "version": "2.0.0",
+  "language": "JavaScript",
+  "api": "new Parser().parse -> schema JSON; new Generator().write(json)",
+  "url": "https://github.com/redox/redox-hl7-v2",
+  "by_design": [
+   {
+    "category": "z-segment",
+    "reason": "missing|empty|data",
+    "note": "documented: segments outside the message structure need a custom schema (README 'Adding a Z-segment'); not kept by default"
+   }
+  ]
+ },
+ "hl7-standard": {
+  "library": "hl7-standard",
+  "version": "1.0.4",
+  "language": "JavaScript",
+  "api": "new HL7(raw, {lineEndings:'\\r'}).transform(); get(); build()",
+  "url": "https://github.com/ironbridgecorp/hl7-standard",
+  "by_design": [
+   {
+    "class": "S1",
+    "reason": "raw-escaped",
+    "note": "no unescape API: values are the ER7 text"
+   }
+  ]
+ },
+ "simple-hl7": {
+  "library": "simple-hl7",
+  "version": "3.3.0",
+  "language": "JavaScript",
+  "api": "new Parser().parse; segment.getComponent/getField; message.toString()",
+  "url": "https://github.com/hitgeek/simple-hl7",
+  "by_design": [
+   {
+    "class": "S1",
+    "reason": "raw-escaped",
+    "note": "no unescape API: values are the ER7 text"
+   }
+  ]
+ },
+ "lenaten-hl7": {
+  "library": "github.com/lenaten/hl7",
+  "version": "v0.0.0-20181009090854-63c5c49a56d9",
+  "language": "Go",
+  "api": "NewMessage().Parse(); AllSegments/AllFields/Component/SubComponent (no encoder)",
+  "url": "https://pkg.go.dev/github.com/lenaten/hl7",
+  "by_design": [
+   {
+    "class": "S1",
+    "reason": "raw-escaped",
+    "note": "no unescape API: values are the ER7 text"
+   }
+  ]
+ },
+ "hl7-parser": {
+  "library": "hl7-parser (Rust crate)",
+  "version": "0.3.0",
+  "language": "Rust",
+  "api": "Message::parse; segment_n/field/repeat/component/subcomponent .display(&separators); MessageBuilder::from(&m).to_string()",
+  "url": "https://docs.rs/hl7-parser/0.3.0",
+  "by_design": []
+ },
+ "rust-hl7": {
+  "library": "rust-hl7 (rusthl7 crate)",
+  "version": "0.5.0",
+  "language": "Rust",
+  "api": "Message::try_from; segments_by_name; field.subcomponents; EscapeSequence::decode (no encoder)",
+  "url": "https://docs.rs/rust-hl7/0.5.0",
+  "by_design": []
+ },
+ "_skipped": {
+  "kardianos/hl7 (Go) v1.2.0": "typed-only API: Decoder returns generated structs per HL7 version; no positional accessor or generic segment model to read an arbitrary path or keep Z-segments without writing per-segment reflection",
+  "hl7v2 (Rust crate) 1.5.0": "query API (get(&msg, \"PID.5[1].1\")) documents no segment-occurrence or subcomponent addressing; 128 downloads in 90 days",
+  "hl7-parser / hl7parser / hl7js (npm)": "unmaintained since 2022 and fewer than 100 weekly downloads; not run"
+ }
+}

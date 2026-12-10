@@ -1,0 +1,13 @@
+scout/
+drafts/
+__pycache__/
+node_modules/
+target/
+bin/
+obj/
+node_modules
+out/
+raw/
+scored/
+gorunner
+runners/hapi/cp.txt

@@ -1,0 +1,88 @@
+name: run
+# One job per toolchain, at most 2 at a time (shared-account rule), each under 25 minutes. Library versions are pinned
+# in the runner manifests (pom.xml, *.csproj, package-lock.json, requirements.txt, Cargo.lock, go.sum); resolved
+# versions are uploaded as out/versions-*.txt. The score job merges every job's out/ and runs score.py.
+on:
+  workflow_dispatch:
+    inputs:
+      toolchains:
+        description: 'JSON list of toolchains to run'
+        default: '["java","dotnet","rust","node","python","go"]'
+permissions:
+  contents: read
+concurrency:
+  group: run
+  cancel-in-progress: false
+jobs:
+  run:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        toolchain: ${{ fromJSON(github.event.inputs.toolchains || '["java","dotnet","rust","node","python","go"]') }}
+    steps:
+      - uses: actions/checkout@v4
+      - if: matrix.toolchain == 'java'
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          cache-dependency-path: runners/hapi/pom.xml
+      - if: matrix.toolchain == 'dotnet'
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - if: matrix.toolchain == 'node'
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - if: matrix.toolchain == 'python'
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - if: matrix.toolchain == 'go'
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.23'
+          cache-dependency-path: runners/go/go.sum
+      - if: matrix.toolchain == 'rust'
+        uses: dtolnay/rust-toolchain@stable
+      - if: matrix.toolchain == 'rust'
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            runners/rust/target
+          key: rust-${{ hashFiles('runners/rust/Cargo.lock') }}
+      - name: run ${{ matrix.toolchain }} runners
+        run: bash ci/run.sh ${{ matrix.toolchain }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: results-${{ matrix.toolchain }}
+          path: out/
+          retention-days: 30
+  score:
+    needs: run
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: results-*
+          path: raw
+          merge-multiple: true
+      - run: python -I score.py raw scored
+      - uses: actions/upload-artifact@v4
+        with:
+          name: scored
+          path: scored/
+          retention-days: 30
