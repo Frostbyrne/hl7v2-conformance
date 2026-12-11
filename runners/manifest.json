@@ -153,7 +153,7 @@
  },
  "fasthl7": {
   "library": "FastHL7 (FastHl7)",
-  "version": "11.0.0",
+  "version": "11.1.0",
   "language": "C#",
   "api": "new Message(text); message.Query(\"SEG(n).f(r).c.s\") (raw span); span.Unescape(message.Delimiters) (no encoder)",
   "url": "https://github.com/wokket/FastHL7",

@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>Exe</OutputType>
-    <!-- FastHl7 11.0.0 targets net11.0 only (its major version tracks the .NET major version) -->
+    <!-- FastHl7 11.x targets net11.0 only (its major version tracks the .NET major version) -->
     <TargetFramework>net11.0</TargetFramework>
     <Nullable>disable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
@@ -9,6 +9,6 @@
     <InvariantGlobalization>true</InvariantGlobalization>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="FastHl7" Version="[11.0.0]" />
+    <PackageReference Include="FastHl7" Version="[11.1.0]" />
   </ItemGroup>
 </Project>
