@@ -12,3 +12,4 @@ fasthl7-main (raw/fasthl7-main.jsonl, raw/versions-fasthl7-main.txt) was added l
   (unreleased fix for FastHL7#57); same corpus. Its nhapi and fasthl7 outputs in that run matched raw/nhapi.jsonl and
   raw/fasthl7.jsonl value for value; the other runners' scores are unchanged.
 rust-hl7 lane re-run at 0.6.0: Actions run 48676028725 (rust toolchain only); results/2026-12-10/raw/rust-hl7.jsonl and versions-rust.txt replaced; hl7-parser output from that run not copied (same pinned version). Re-scored with score.py.
+FastHL7 lane re-run at 11.1.0: Actions run 48713409525 (dotnet only); raw/fasthl7.jsonl and versions-fasthl7.txt replaced; nHapi and fasthl7-main outputs not copied (unchanged pins). Re-scored with score.py.

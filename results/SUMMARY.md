@@ -4,7 +4,7 @@
 
 | runner | library | version | valid pass | S1 cases | S2 cases | S3 cases | S4 (invalid accepted) | policy: pass / reject | S1 (excl. by design) | S2 (excl.) | S3 (excl.) |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| `fasthl7` | FastHL7 (FastHl7) | 11.0.0 | 204/222 | 18 | 0 | 0 | 9/10 | 24 / 0 of 32 | 18 | 0 | 0 |
+| `fasthl7` | FastHL7 (FastHl7) | 11.1.0 | 222/222 | 0 | 0 | 0 | 9/10 | 31 / 0 of 32 | 0 | 0 | 0 |
 | `fasthl7-main` | FastHL7 (FastHl7) | 11.0.0 + 1e0ffd7 (unreleased) | 222/222 | 0 | 0 | 0 | 9/10 | 31 / 0 of 32 | 0 | 0 | 0 |
 | `hapi` | HAPI v2 (ca.uhn.hapi) | 2.6.0 | 194/222 | 14 | 25 | 3 | 4/10 | 15 / 0 of 32 | 14 | 25 | 3 |
 | `hl7-parser` | hl7-parser (Rust crate) | 0.3.0 | 34/222 | 131 | 181 | 0 | 9/10 | 1 / 0 of 32 | 131 | 181 | 0 |
@@ -26,7 +26,7 @@
 
 | runner | std | std5 | alt | star | min3 | min2 |
 |---|---|---|---|---|---|---|
-| `fasthl7` | 59/62 | 48/53 | 48/58 | 46/46 | 2/2 | 1/1 |
+| `fasthl7` | 62/62 | 53/53 | 58/58 | 46/46 | 2/2 | 1/1 |
 | `fasthl7-main` | 62/62 | 53/53 | 58/58 | 46/46 | 2/2 | 1/1 |
 | `hapi` | 58/62 | 46/53 | 46/58 | 44/46 | 0/2 | 0/1 |
 | `hl7-parser` | 19/62 | 0/53 | 0/58 | 15/46 | 0/2 | 0/1 |
@@ -48,7 +48,7 @@ pass = read as the oracle's lenient reading; reject = parse error (allowed); P =
 
 | runner | LF: pass / reject / P | CRLF: pass / reject / P | no final CR | malformed escapes |
 |---|---|---|---|---|
-| `fasthl7` | 10 / 0 / 0 of 10 | 10 / 0 / 0 of 10 | 3 / 0 / 0 of 3 | 1 / 0 / 8 of 9 |
+| `fasthl7` | 10 / 0 / 0 of 10 | 10 / 0 / 0 of 10 | 3 / 0 / 0 of 3 | 8 / 0 / 1 of 9 |
 | `fasthl7-main` | 10 / 0 / 0 of 10 | 10 / 0 / 0 of 10 | 3 / 0 / 0 of 3 | 8 / 0 / 1 of 9 |
 | `hapi` | 0 / 0 / 10 of 10 | 10 / 0 / 0 of 10 | 3 / 0 / 0 of 3 | 2 / 0 / 7 of 9 |
 | `hl7-parser` | 0 / 0 / 10 of 10 | 0 / 0 / 10 of 10 | 1 / 0 / 2 of 3 | 0 / 0 / 9 of 9 |
@@ -68,7 +68,7 @@ pass = read as the oracle's lenient reading; reject = parse error (allowed); P =
 
 | runner | delimiter-in-data | delimiters | escape-delimiter | escape-formatting | escape-hex | escape-lookalike | escape-malformed | escape-other | escape-truncation | long-field | null | structure | trailing-empty | unicode | z-segment |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| `fasthl7` | 52/59 | 7/7 | 45/45 | 12/15 | 17/17 | 16/16 | 1/8 | 2/3 | 2/7 | 2/3 | 11/11 | 14/14 | 16/16 | 21/22 | 10/11 |
+| `fasthl7` | 59/59 | 7/7 | 45/45 | 15/15 | 17/17 | 16/16 | 7/8 | 3/3 | 7/7 | 3/3 | 11/11 | 14/14 | 16/16 | 22/22 | 11/11 |
 | `fasthl7-main` | 59/59 | 7/7 | 45/45 | 15/15 | 17/17 | 16/16 | 7/8 | 3/3 | 7/7 | 3/3 | 11/11 | 14/14 | 16/16 | 22/22 | 11/11 |
 | `hapi` | 51/59 | 4/7 | 40/45 | 14/15 | 16/17 | 13/16 | 2/8 | 3/3 | 1/7 | 1/3 | 10/11 | 12/14 | 15/16 | 20/22 | 7/11 |
 | `hl7-parser` | 7/59 | 0/7 | 0/45 | 2/15 | 0/17 | 0/16 | 0/8 | 0/3 | 0/7 | 1/3 | 5/11 | 5/14 | 7/16 | 8/22 | 0/11 |
@@ -92,11 +92,7 @@ Grouped by runner, class and reason; the categories and delimiter sets it occurs
 
 | class | reason | cases | categories | delimiter sets | example | expected | got / detail | by design |
 |---|---|---|---|---|---|---|---|---|
-| S1 | wrong:P-escape | 14 | delimiter-in-data 7, escape-truncation 4, z-segment 1, long-field 1 | alt 9, std5 5 | `oru-caret.alt` OBX(2)-5(1).1.1 | `5^2 cells` | `5P2 cells` |  |
-| S1 | wrong | 4 | escape-formatting 3, escape-other 1 | std 3, alt 1 | `oru-fmt-fig23.std` OBX(2)-5(1).1.1 | `\.in+4\\.ti-4\ 1. Normal.\.br\\.ti-4\ 2. Minimal ground glass.\.in-4\` | `.in+4.ti-4 1. Normal.\n.ti-4 2. Minimal ground glass..in-4` |  |
-| P | wrong | 6 | escape-malformed 6 | std 4, alt 2 | `oru-hex-lower.std` OBX(2)-5(1).1.1 | `\x41\` | `` |  |
-| P | wrong:P-escape | 1 | escape-truncation 1 | std 1 | `oru-esc-P-v25.std` OBX(2)-5(1).1.1 | `abcde\P\` | `` |  |
-| P | accessor-error | 1 | escape-malformed 1 | std 1 | `oru-empty-esc.std` OBX(2)-5(1).1.1 | `a\\b` | `IndexOutOfRangeException: Index was outside the bounds of the array.` |  |
+| P | wrong | 1 | escape-malformed 1 | std 1 | `oru-hex-odd.std` OBX(2)-5(1).1.1 | `\X414\` | `` |  |
 | S4 | accepted | 9 | invalid 9 | std 9 | `invalid-msh2-dup`  | `` | `delimiters are not all different` | documented: 'it makes no attempt to validate messages against the spec… |
 
 ### fasthl7-main

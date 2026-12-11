@@ -15,7 +15,7 @@ one issue per repo and disclose AI authorship.
 | hl7-parser (Rust) | https://github.com/hamaluik/hl7-parser/issues/2 | A bare segment truncates the message; `MessageBuilder::from(&msg)` double-escapes; 5-char MSH-2 shifts MSH fields |
 | rust-hl7 | https://github.com/wokket/rust-hl7/issues/48 | **FIXED and released in 0.6.0 (crates.io; verified in the matrix 2026-12-10).** Unknown escape sequences garbled, panic at position 0, non-backslash escape characters ignored |
 | simple-hl7 (npm) | https://github.com/hitgeek/simple-hl7/issues/109 | Parser ignores the delimiters declared in MSH-1/MSH-2 |
-| FastHL7 (.NET) | https://github.com/wokket/FastHL7/issues/57 | **FIXED in 1e0ffd7 (verified 2026-12-10; not yet on NuGet).** Filed at the maintainer's request: unknown escape sequences lose their escape characters (`\P\` reads as P); empty sequence throws IndexOutOfRangeException |
+| FastHL7 (.NET) | https://github.com/wokket/FastHL7/issues/57 | **FIXED and released in 11.1.0 (NuGet; matrix 222/222, 2026-12-11).** Filed at the maintainer's request: unknown escape sequences lose their escape characters (`\P\` reads as P); empty sequence throws IndexOutOfRangeException |
 | Medplum | https://github.com/medplum/medplum/issues/11760 | `Hl7Message.parse` assumes a 4-character MSH-2 and never escapes/unescapes delimiters in values |
 | hl7apy (Python) | https://github.com/crs4/hl7apy/issues/159 | `parse_message(...).to_er7()` double-escapes valid `\X..\`, `\.br\`, `\Z..\`, `\C..\`, `\M..\` and `\P\` |
 
@@ -78,3 +78,4 @@ words, if they choose to file.
 | 2026-12-10 | wokket/FastHL7#57 | Closed and fixed in 1e0ffd7 ("handle odd-ball encoding sequences according to the spec"). Verified from source: `\P\` gives the truncation char, `\.sp2\`/`\C..\` kept as written, empty sequence no longer throws. A fixed-commit lane is being added to the matrix; thank-you posted |
 | 2026-12-10 | johnpaulett/python-hl7#64 | Added a data comment to the existing issue (still present in 0.6.0: with 3-char MSH-2, PID-5 `A&B` reads `A`), instead of opening a duplicate. https://github.com/johnpaulett/python-hl7/issues/64#issuecomment-7603396060 |
 | 2026-12-10 | wokket/rust-hl7#48 | Fix released in rust-hl7 0.6.0 on crates.io. Matrix lane bumped to 0.6.0 (runner adapted to the 0.6.0 API: crate-root re-exports, `segments_by_identifier`): 183 → 208/222 valid, S1 39 → 14 |
+| 2026-12-11 | wokket/FastHL7#57 | Fix released in FastHL7 11.1.0 on NuGet. Matrix lane bumped to 11.1.0 (Actions run 48713409525, dotnet only): 204 → 222/222 valid, S1 18 → 0 |

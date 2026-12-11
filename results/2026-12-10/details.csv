@@ -1,32 +1,5 @@
 runner,case,kind,category,class,reason,path,expected,got,detail,by_design
-fasthl7,oru-caret.alt,valid,delimiter-in-data,S1,wrong:P-escape,OBX(2)-5(1).1.1,5^2 cells,5P2 cells,,
-fasthl7,oru-allchars.std5,valid,delimiter-in-data,S1,wrong:P-escape,OBX(2)-5(1).1.1,a|b^c~d\e&f#g,a|b^c~d\e&fPg,,
-fasthl7,oru-allchars.alt,valid,delimiter-in-data,S1,wrong:P-escape,OBX(2)-5(1).1.1,a|b^c~d\e&f#g,a|bPc~d\e&f#g,,
-fasthl7,oru-bang.alt,valid,delimiter-in-data,S1,wrong:P-escape,OBX(2)-5(1).1.1,!@$%^ stars*,!@$%P stars*,,
-fasthl7,oru-hashend.std5,valid,delimiter-in-data,S1,wrong:P-escape,OBX(2)-5(1).1.1,Ref 123#,Ref 123P,,
-fasthl7,oru-hashmid.std5,valid,delimiter-in-data,S1,wrong:P-escape,OBX(2)-5(1).1.1,Lot #42 B,Lot P42 B,,
-fasthl7,oru-caret-range.alt,valid,delimiter-in-data,S1,wrong:P-escape,OBX(4)-7(1).1.1,3.5^5.0,3.5P5.0,,
-fasthl7,oru-esc-P.std5,valid,escape-truncation,S1,wrong:P-escape,OBX(2)-5(1).1.1,abcde#,abcdeP,,
-fasthl7,oru-esc-P.alt,valid,escape-truncation,S1,wrong:P-escape,OBX(2)-5(1).1.1,abcde^,abcdeP,,
-fasthl7,oru-esc-P-mid.std5,valid,escape-truncation,S1,wrong:P-escape,OBX(2)-5(1).1.1,a#b,aPb,,
-fasthl7,oru-esc-P-mid.alt,valid,escape-truncation,S1,wrong:P-escape,OBX(2)-5(1).1.1,a^b,aPb,,
-fasthl7,oru-esc-P-v25.std,policy,escape-truncation,P,wrong:P-escape,OBX(2)-5(1).1.1,abcde\P\,abcdeP,,
-fasthl7,oru-hex-lower.std,policy,escape-malformed,P,wrong,OBX(2)-5(1).1.1,\x41\,x41,,
 fasthl7,oru-hex-odd.std,policy,escape-malformed,P,wrong,OBX(2)-5(1).1.1,\X414\,A,,
-fasthl7,oru-fmt-fig23.std,valid,escape-formatting,S1,wrong,OBX(2)-5(1).1.1,\.in+4\\.ti-4\ 1. Normal.\.br\\.ti-4\ 2. Minimal ground glass.\.in-4\,".in+4.ti-4 1. Normal.
-.ti-4 2. Minimal ground glass..in-4",,
-fasthl7,oru-fmt-fig23.alt,valid,escape-formatting,S1,wrong,OBX(2)-5(1).1.1,$.in+4$$.ti-4$ 1. Normal.$.br$$.ti-4$ 2. Minimal ground glass.$.in-4$,".in+4.ti-4 1. Normal.
-.ti-4 2. Minimal ground glass..in-4",,
-fasthl7,oru-fmt-sp.std,valid,escape-formatting,S1,wrong,OBX(2)-5(1).1.1,A\.sp2\B\.ce\C,A.sp2B.ceC,,
-fasthl7,oru-charset-C.std,valid,escape-other,S1,wrong,OBX(2)-5(1).1.1,\C2842\ASCII,C2842ASCII,,
-fasthl7,oru-unknown-Q.std,policy,escape-malformed,P,wrong,OBX(2)-5(1).1.1,a\Q\b,aQb,,
-fasthl7,oru-unknown-Q.alt,policy,escape-malformed,P,wrong,OBX(2)-5(1).1.1,a$Q$b,aQb,,
-fasthl7,oru-empty-esc.std,policy,escape-malformed,P,accessor-error,OBX(2)-5(1).1.1,a\\b,<null>,IndexOutOfRangeException: Index was outside the bounds of the array.,
-fasthl7,oru-unterminated.std,policy,escape-malformed,P,wrong,OBX(2)-5(1).1.1,50 mg\F,50 mgF,,
-fasthl7,oru-unterminated.alt,policy,escape-malformed,P,wrong,OBX(2)-5(1).1.1,50 mg$F,50 mgF,,
-fasthl7,adt-zseg.alt,valid,z-segment,S1,wrong:P-escape,ZPV(1)-2(1).2.1,A&B^C,A&BPC,,
-fasthl7,oru-long.alt,valid,long-field,S1,wrong:P-escape,OBX(2)-5(1).1.1,Line 00000: the quick brown fox & the lazy dog ^ ok. Line 00001: the quick brown fox & the lazy dog ^ ok. Line 00002: the quick brown fox & the lazy dog ^ ok. Line 00003: the quick brown fox & the lazy dog ^ ok. Line 00004: the quick brown fox & the lazy dog ^ ok. Line 00005: the quick brown fox & t...[84800 chars],Line 00000: the quick brown fox & the lazy dog P ok. Line 00001: the quick brown fox & the lazy dog P ok. Line 00002: the quick brown fox & the lazy dog P ok. Line 00003: the quick brown fox & the lazy dog P ok. Line 00004: the quick brown fox & the lazy dog P ok. Line 00005: the quick brown fox & t...[84800 chars],,
-fasthl7,adt-utf8-mixed-delim.alt,valid,unicode,S1,wrong:P-escape,PID(1)-5(1).2.1,Jürgen^II,JürgenPII,,
 fasthl7,invalid-msh2-dup,invalid,invalid,S4,accepted,,,,delimiters are not all different,documented: 'it makes no attempt to validate messages against the spec' (readme); only a message not starting with MSH is refused
 fasthl7,invalid-msh2-six,invalid,invalid,S4,accepted,,,,MSH-2 has 6 characters (2 to 5 allowed),documented: 'it makes no attempt to validate messages against the spec' (readme); only a message not starting with MSH is refused
 fasthl7,invalid-msh2-one,invalid,invalid,S4,accepted,,,,MSH-2 has 1 characters (2 to 5 allowed),documented: 'it makes no attempt to validate messages against the spec' (readme); only a message not starting with MSH is refused

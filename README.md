@@ -9,7 +9,7 @@ Results page: https://frostbyrne.github.io/hl7v2-conformance/ · Scores: [`resul
 
 ## Upstream fixes
 
-- **FastHL7**: unknown/odd escape sequences fixed in [1e0ffd7](https://github.com/wokket/FastHL7/commit/1e0ffd75306581621054e05be72c5e0321c3bd9a) ([#57](https://github.com/wokket/FastHL7/issues/57)).
+- **FastHL7**: unknown/odd escape sequences fixed and **released in 11.1.0** ([1e0ffd7](https://github.com/wokket/FastHL7/commit/1e0ffd75306581621054e05be72c5e0321c3bd9a), [#57](https://github.com/wokket/FastHL7/issues/57)); the matrix now runs 11.1.0 (204 → 222 of 222 valid cases).
 - **rust-hl7**: escape decoding fixed and **released in 0.6.0** ([5fe8a06](https://github.com/wokket/rust-hl7/commit/5fe8a06d), [#48](https://github.com/wokket/rust-hl7/issues/48)); the matrix now runs 0.6.0 (183 → 208 of 222 valid cases).
 
 ## Verified findings (2026-12-10)
@@ -57,8 +57,8 @@ follows from it having no unescape function, is reported as *by design*, separat
 
 | library | lang | version | valid cases passed | S1 cases (excl. by design) | S2 cases | S3 cases | invalid accepted (S4) |
 |---|---|---|---|---|---|---|---|
-| FastHL7 (FastHl7) | C# | 11.0.0 | 204/222 | 18 (18) | n/a (no encoder) | 0 | 9/10 |
-| FastHL7, fixed commit [1e0ffd7](https://github.com/wokket/FastHL7/commit/1e0ffd75306581621054e05be72c5e0321c3bd9a) (unreleased) | C# | 11.0.0+1e0ffd7 | **222/222** | 0 (0) | n/a (no encoder) | 0 | 9/10 |
+| FastHL7 (FastHl7) | C# | 11.1.0 | **222/222** | 0 (0) | n/a (no encoder) | 0 | 9/10 |
+| FastHL7, fix commit [1e0ffd7](https://github.com/wokket/FastHL7/commit/1e0ffd75306581621054e05be72c5e0321c3bd9a) (built from source; superseded by 11.1.0) | C# | 11.0.0+1e0ffd7 | **222/222** | 0 (0) | n/a (no encoder) | 0 | 9/10 |
 | node-hl7-client | JavaScript | 4.2.0 | 199/222 | 23 (23) | 0 | 0 | 9/10 |
 | python-hl7 (hl7) | Python | 0.6.0 | 197/222 | 25 (2) | 0 | 0 | 7/10 |
 | nHapi | C# | 3.2.4 | 196/222 | 14 (14) | 23 | 3 | 3/10 |
@@ -93,7 +93,7 @@ leaves out raw escaped values from libraries that have no unescape function, and
   character count (`Müller` reads `Müll`) and keeps the CR in a segment's last field.
 * MSH-2 itself: node-hl7-client returns `""` for `MSH.2`; @medplum/core reads only four encoding characters
   (`^~\&#` reads `^~\&`); python-hl7 splits on `&` even when MSH-2 declares no subcomponent separator (`MSH|^~\`).
-* (Fixed upstream in 1e0ffd7, #57.) FastHL7 11.0.0's `Unescape` drops the escape characters around any sequence it does not decode, instead of keeping
+* (Fixed upstream, released in 11.1.0, #57.) FastHL7 11.0.0's `Unescape` drops the escape characters around any sequence it does not decode, instead of keeping
   the sequence: `\.sp2\` reads `.sp2`, `\.in+4\` reads `.in+4`, `\C2842\` reads `C2842`, `\P\` reads `P` (its
   documentation only promises that `\H\`, `\N\` and `\Z..\` are kept). On policy cases it reads `\X414\` as `A`,
   `\x41\` as `x41`, an unterminated `\F` as `F`, and throws `IndexOutOfRangeException` on an empty sequence (`a\\b`).
