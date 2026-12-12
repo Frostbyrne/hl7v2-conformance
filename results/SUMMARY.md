@@ -10,7 +10,7 @@
 | `hl7-parser` | hl7-parser (Rust crate) | 0.3.0 | 34/222 | 131 | 181 | 0 | 9/10 | 1 / 0 of 32 | 131 | 181 | 0 |
 | `hl7-standard` | hl7-standard | 1.0.4 | 47/222 | 174 | 112 | 0 | 7/10 | 22 / 0 of 32 | 108 | 112 | 0 |
 | `hl7apy` | hl7apy | 1.3.5 | 63/222 | 118 | 54 | 3 | 4/10 | 10 / 10 of 32 | 0 | 54 | 3 |
-| `hl7v2` | hl7v2 (panates/node-hl7v2) | 2.3.6 | 193/222 | 14 | 29 | 0 | 9/10 | 24 / 0 of 32 | 14 | 29 | 0 |
+| `hl7v2` | hl7v2 (panates/node-hl7v2) | 2.4.1 | 215/222 | 0 | 7 | 0 | 9/10 | 24 / 0 of 32 | 0 | 7 | 0 |
 | `lenaten-hl7` | github.com/lenaten/hl7 | v0.0.0-20181009090854-63c5c49a56d9 | 68/222 | 150 | 0 | 4 | 9/10 | 5 / 0 of 32 | 99 | 0 | 4 |
 | `medplum` | @medplum/core Hl7Message | 5.2.18 | 100/222 | 122 | 0 | 0 | 9/10 | 24 / 0 of 32 | 4 | 0 | 0 |
 | `nhapi` | nHapi | 3.2.4 (models V251, V28; nHapi.Base 3.2.3) | 196/222 | 14 | 23 | 3 | 3/10 | 15 / 0 of 32 | 14 | 23 | 3 |
@@ -32,7 +32,7 @@
 | `hl7-parser` | 19/62 | 0/53 | 0/58 | 15/46 | 0/2 | 0/1 |
 | `hl7-standard` | 29/62 | 18/53 | 0/58 | 0/46 | 0/2 | 0/1 |
 | `hl7apy` | 26/62 | 5/53 | 16/58 | 16/46 | 0/2 | 0/1 |
-| `hl7v2` | 59/62 | 45/53 | 46/58 | 43/46 | 0/2 | 0/1 |
+| `hl7v2` | 61/62 | 52/53 | 57/58 | 45/46 | 0/2 | 0/1 |
 | `lenaten-hl7` | 20/62 | 11/53 | 24/58 | 12/46 | 1/2 | 0/1 |
 | `medplum` | 30/62 | 18/53 | 32/58 | 19/46 | 1/2 | 0/1 |
 | `nhapi` | 59/62 | 46/53 | 47/58 | 44/46 | 0/2 | 0/1 |
@@ -74,7 +74,7 @@ pass = read as the oracle's lenient reading; reject = parse error (allowed); P =
 | `hl7-parser` | 7/59 | 0/7 | 0/45 | 2/15 | 0/17 | 0/16 | 0/8 | 0/3 | 0/7 | 1/3 | 5/11 | 5/14 | 7/16 | 8/22 | 0/11 |
 | `hl7-standard` | 4/59 | 1/7 | 0/45 | 8/15 | 10/17 | 0/16 | 6/8 | 2/3 | 2/7 | 1/3 | 7/11 | 9/14 | 9/16 | 10/22 | 0/11 |
 | `hl7apy` | 16/59 | 4/7 | 1/45 | 11/15 | 1/17 | 1/16 | 8/8 | 3/3 | 1/7 | 1/3 | 7/11 | 10/14 | 8/16 | 9/22 | 2/11 |
-| `hl7v2` | 52/59 | 4/7 | 41/45 | 15/15 | 10/17 | 13/16 | 3/8 | 3/3 | 2/7 | 2/3 | 11/11 | 14/14 | 16/16 | 21/22 | 10/11 |
+| `hl7v2` | 59/59 | 4/7 | 45/45 | 15/15 | 11/17 | 16/16 | 3/8 | 3/3 | 6/7 | 3/3 | 11/11 | 14/14 | 16/16 | 22/22 | 11/11 |
 | `lenaten-hl7` | 13/59 | 5/7 | 0/45 | 8/15 | 11/17 | 1/16 | 5/8 | 3/3 | 2/7 | 1/3 | 4/11 | 10/14 | 10/16 | 0/22 | 0/11 |
 | `medplum` | 15/59 | 3/7 | 0/45 | 12/15 | 17/17 | 1/16 | 8/8 | 3/3 | 3/7 | 1/3 | 11/11 | 14/14 | 16/16 | 18/22 | 2/11 |
 | `nhapi` | 51/59 | 4/7 | 40/45 | 14/15 | 16/17 | 13/16 | 2/8 | 3/3 | 2/7 | 2/3 | 10/11 | 12/14 | 15/16 | 20/22 | 7/11 |
@@ -177,8 +177,6 @@ Grouped by runner, class and reason; the categories and delimiter sets it occurs
 
 | class | reason | cases | categories | delimiter sets | example | expected | got / detail | by design |
 |---|---|---|---|---|---|---|---|---|
-| S1 | wrong:P-escape | 14 | delimiter-in-data 7, escape-truncation 4, z-segment 1, long-field 1 | alt 9, std5 5 | `oru-caret.alt` OBX(2)-5(1).1.1 | `5^2 cells` | `5P2 cells` |  |
-| S2 | data | 22 | delimiter-in-data 7, escape-delimiter 4, escape-truncation 4, escape-lookalike 3 | alt 11, std5 7, std 2, star 2 | `oru-caret.alt`  | `` | `OBX-5: [[["5^2 cells"]]] vs [[["5P2 cells"]]]` |  |
 | S2 | unparseable | 7 | escape-hex 4, delimiters 3 | min3 2, std 1, std5 1, alt 1, star 1, min2 1 | `oru-hex-crlf.std`  | `` | `segment 8: invalid segment ID 'line2'` |  |
 | S4 | accepted | 9 | invalid 9 | std 9 | `invalid-msh2-dup`  | `` | `delimiters are not all different` |  |
 | P | data | 6 | escape-malformed 5, escape-truncation 1 | std 5, alt 1 | `oru-esc-P-v25.std`  | `` | `OBX-5: [[["abcde\\P\\"]]] vs [[["abcdeP"]]]` |  |

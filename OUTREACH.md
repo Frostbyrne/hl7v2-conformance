@@ -9,8 +9,8 @@ one issue per repo and disclose AI authorship.
 
 | Project | Issue | Covers |
 |---|---|---|
-| nHapi (.NET) | https://github.com/nHapiNET/nHapi/issues/942 | `\P\` decoded as the letter P; escaped escape sequences (`\E\X41\E\`) become live sequences on Encode; short MSH-2 rejected |
-| panates hl7v2 (npm) | https://github.com/panates/node-hl7v2/issues/104 | `\P\` reads as 'P'; a literal `\X..\` value changes on round trip; Buffer hex ignores the message's escape character |
+| nHapi (.NET) | https://github.com/nHapiNET/nHapi/issues/942 | **FIXED on master in #945 (merged 2026-12-11; awaiting release).** `\P\` decoded as the letter P; escaped escape sequences (`\E\X41\E\`) become live sequences on Encode; short MSH-2 rejected |
+| panates hl7v2 (npm) | https://github.com/panates/node-hl7v2/issues/104 | **FIXED and released in 2.4.0 (matrix on 2.4.1: 215/222, S1 0).** `\P\` reads as 'P'; a literal `\X..\` value changes on round trip; Buffer hex ignores the message's escape character |
 | redox-hl7-v2 (npm) | https://github.com/RedoxEngine/redox-hl7-v2/issues/16 | Sequential unescape (`\E\F\E\` decoded with a raw field separator); non-default escape character ignored; `\.br\`/`\X..\` re-encoded as literal text |
 | hl7-parser (Rust) | https://github.com/hamaluik/hl7-parser/issues/2 | A bare segment truncates the message; `MessageBuilder::from(&msg)` double-escapes; 5-char MSH-2 shifts MSH fields |
 | rust-hl7 | https://github.com/wokket/rust-hl7/issues/48 | **FIXED and released in 0.6.0 (crates.io; verified in the matrix 2026-12-10).** Unknown escape sequences garbled, panic at position 0, non-backslash escape characters ignored |
@@ -79,3 +79,6 @@ words, if they choose to file.
 | 2026-12-10 | johnpaulett/python-hl7#64 | Added a data comment to the existing issue (still present in 0.6.0: with 3-char MSH-2, PID-5 `A&B` reads `A`), instead of opening a duplicate. https://github.com/johnpaulett/python-hl7/issues/64#issuecomment-7603396060 |
 | 2026-12-10 | wokket/rust-hl7#48 | Fix released in rust-hl7 0.6.0 on crates.io. Matrix lane bumped to 0.6.0 (runner adapted to the 0.6.0 API: crate-root re-exports, `segments_by_identifier`): 183 → 208/222 valid, S1 39 → 14 |
 | 2026-12-11 | wokket/FastHL7#57 | Fix released in FastHL7 11.1.0 on NuGet. Matrix lane bumped to 11.1.0 (Actions run 48713409525, dotnet only): 204 → 222/222 valid, S1 18 → 0 |
+| 2026-12-12 | panates/node-hl7v2#104 | Fixed in 2.4.0. Lane bumped to 2.4.1 (Actions run 48942464888, node only; local pre-check matched): 193 → 215/222 valid, S1 14 → 0, S2 29 → 7 |
+| 2026-12-12 | nHapiNET/nHapi#942 | Fixed by PR #945 (merged 2026-12-11); the lane stays on 3.2.4 until a release ships |
+| 2026-12-12 | medplum/medplum#11760 | Reproduced by gauravch-code; no question asked, so no reply |

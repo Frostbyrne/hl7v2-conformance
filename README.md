@@ -10,6 +10,8 @@ Results page: https://frostbyrne.github.io/hl7v2-conformance/ · Scores: [`resul
 ## Upstream fixes
 
 - **FastHL7**: unknown/odd escape sequences fixed and **released in 11.1.0** ([1e0ffd7](https://github.com/wokket/FastHL7/commit/1e0ffd75306581621054e05be72c5e0321c3bd9a), [#57](https://github.com/wokket/FastHL7/issues/57)); the matrix now runs 11.1.0 (204 → 222 of 222 valid cases).
+- **panates hl7v2**: `\P\` and escape round-trip fixes **released in 2.4.0** ([#104](https://github.com/panates/node-hl7v2/issues/104)); the matrix now runs 2.4.1 (193 → 215 of 222 valid cases).
+- **nHapi**: `\P\` decoding and escape-going-live on encode fixed in [#945](https://github.com/nHapiNET/nHapi/pull/945) (merged; awaiting a release) ([#942](https://github.com/nHapiNET/nHapi/issues/942)).
 - **rust-hl7**: escape decoding fixed and **released in 0.6.0** ([5fe8a06](https://github.com/wokket/rust-hl7/commit/5fe8a06d), [#48](https://github.com/wokket/rust-hl7/issues/48)); the matrix now runs 0.6.0 (183 → 208 of 222 valid cases).
 
 ## Verified findings (2026-12-10)
@@ -63,7 +65,7 @@ follows from it having no unescape function, is reported as *by design*, separat
 | python-hl7 (hl7) | Python | 0.6.0 | 197/222 | 25 (2) | 0 | 0 | 7/10 |
 | nHapi | C# | 3.2.4 | 196/222 | 14 (14) | 23 | 3 | 3/10 |
 | HAPI v2 (ca.uhn.hapi) | Java | 2.6.0 | 194/222 | 14 (14) | 25 | 3 | 4/10 |
-| hl7v2 (panates/node-hl7v2) | JavaScript | 2.3.6 | 193/222 | 14 (14) | 29 | 0 | 9/10 |
+| hl7v2 (panates/node-hl7v2) | JavaScript | 2.4.1 | 215/222 | 0 (0) | 7 | 0 | 9/10 |
 | rust-hl7 (rusthl7 crate) | Rust | 0.6.0 | 208/222 | 14 (14) | 0 | 0 | 9/10 |
 | @redox-opensource/redox-hl7-v2 | JavaScript | 2.0.0 | 157/222 | 50 (42) | 65 | 0 | 8/10 |
 | @medplum/core Hl7Message | TypeScript | 5.2.18 | 100/222 | 122 (4) | 0 | 0 | 9/10 |
