@@ -59,7 +59,7 @@
  },
  "hl7v2": {
   "library": "hl7v2 (panates/node-hl7v2)",
-  "version": "2.3.6",
+  "version": "2.4.1",
   "language": "JavaScript",
   "api": "HL7Message.parse; segment.field(n).repetition(i).getValue(c, s) (unescapes); toHL7String()",
   "url": "https://github.com/panates/node-hl7v2",

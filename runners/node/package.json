@@ -6,7 +6,7 @@
     "@medplum/core": "5.2.18",
     "@redox-opensource/redox-hl7-v2": "2.0.0",
     "hl7-standard": "1.0.4",
-    "hl7v2": "2.3.6",
+    "hl7v2": "2.4.1",
     "node-hl7-client": "4.2.0",
     "simple-hl7": "3.3.0"
   }
